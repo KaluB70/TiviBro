@@ -1,0 +1,133 @@
+name: Fork test build
+
+# For forks only, and only on the fork's dev branch: every push to it becomes a release on the fork, and the TV, the Android box and the phone
+# update themselves to it from inside TiviBro (docs/FORK-BUILDS.md).  Does nothing on TiviBro's own repository.
+on:
+  push:
+    branches: [dev]
+    paths-ignore: ['docs/**', 'site/**', '**/*.md']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fork-build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  version:
+    if: github.event.repository.fork
+    runs-on: ubuntu-latest
+    outputs:
+      name: ${{ steps.v.outputs.name }}
+      number: ${{ steps.v.outputs.number }}
+      sha: ${{ steps.v.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+      # Numbered from 5001, far above TiviBro's own alphas, so a fork build is always the newer one.
+      - id: v
+        run: |
+          n=$((5000 + GITHUB_RUN_NUMBER))
+          {
+            echo "number=$n"
+            echo "name=$(node -p "require('./package.json').version")-alpha.$n"
+            echo "sha=$(git rev-parse HEAD)"
+          } >> "$GITHUB_OUTPUT"
+
+  webos:
+    name: LG webOS
+    needs: version
+    runs-on: ubuntu-latest
+    env:
+      V: ${{ needs.version.outputs.name }}
+      SHA: ${{ needs.version.outputs.sha }}
+      UPDATE_SIGNING_KEY: ''
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.version.outputs.sha }}
+          fetch-depth: 100
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # A script that doesn't parse would leave the TV with an app that can't update itself.
+      - name: Lint
+        run: npm run lint && node tests/unit/fork-stamp.test.js
+      - name: Point it at this fork
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          node scripts/fork-stamp.js "$GITHUB_REPOSITORY" "$V"
+      - run: bash scripts/build.sh
+      - name: Manifest
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: node scripts/gen-manifest.js dist/*.ipk dist "$GITHUB_REPOSITORY" "v$V"
+      - name: Publish
+        env:
+          SIGNED: ${{ secrets.UPDATE_SIGNING_KEY != '' }}
+        run: |
+          {
+            [ "$SIGNED" = true ] || echo '- **No signing key yet: an LG TV with this build can not update itself (docs/FORK-BUILDS.md)**'
+            git log -30 --first-parent --format=%s | sed -n 's/^Test branch: \(.*\)$/- **\1**/p'
+            git log -10 --no-merges --format='- %s' | grep -vx -- '- Fork test build files'
+          } > notes.md
+          [ "$SIGNED" = true ] || echo "::warning::UPDATE_SIGNING_KEY is not set: LG TVs can't install this build from inside TiviBro (docs/FORK-BUILDS.md)"
+          # The tag goes on the default branch: GitHub refuses this token a tag on a commit that changes workflows.
+          gh release view "v$V" >/dev/null 2>&1 || gh release create "v$V" --prerelease --title "$V" --notes-file notes.md
+          gh release upload "v$V" dist/*.ipk dist/app.tivibro.tv.manifest.json --clobber
+          { echo "### [$V](https://github.com/$GITHUB_REPOSITORY/releases/tag/v$V)"; cat notes.md; } >> "$GITHUB_STEP_SUMMARY"
+      # Only this workflow's own releases (alpha 5001 and up); the newest ten stay for going back.
+      # By number: their dates are all the tagged commit's, and by date the build just made was the one deleted.
+      - name: Remove old fork builds
+        run: |
+          gh release list --limit 100 --json tagName --jq '[.[].tagName | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+-alpha\\.[5-9][0-9]{3}$"))] | sort_by(split("alpha.")[1] | tonumber) | reverse | .[]' | tail -n +11 |
+            while read -r t; do gh release delete "$t" --yes --cleanup-tag; done
+
+  android:
+    name: Android ${{ matrix.face }}
+    needs: version
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        face: [tv, phone]
+    env:
+      V: ${{ needs.version.outputs.name }}
+      N: ${{ needs.version.outputs.number }}
+      FACE: ${{ matrix.face }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.version.outputs.sha }}
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c   # v4, pinned
+        with:
+          gradle-version: '8.11.1'
+      - name: Point it at this fork
+        run: |
+          node scripts/fork-stamp.js "$GITHUB_REPOSITORY" "$V"
+      # The debug build: "TiviBro Dev", beside the real app, signed with the committed debug key every time.
+      - name: Build
+        working-directory: android
+        run: |
+          export TB_VERSION_NAME="$V" TB_VERSION_CODE="$N"
+          if [ "$FACE" = tv ]; then export TB_TV=1 TB_TV_ABIS=arm64-v8a,armeabi-v7a TB_VERSION_CODE=$((100000 + N)); fi
+          gradle --no-daemon assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "../tivibro-$FACE-$V.apk"
+      - name: Add it to the release
+        run: |
+          for i in $(seq 1 30); do gh release view "v$V" >/dev/null 2>&1 && break; sleep 20; done
+          gh release upload "v$V" "tivibro-$FACE-$V.apk" --clobber
