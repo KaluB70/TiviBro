@@ -70,7 +70,7 @@ async function run() {
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => Views.full && Views.playing && /Summit Sports 2/.test(Views.playing.n));
     await page.keyboard.press('Escape');
-    if (await page.evaluate(() => Views.full)) { await page.locator('#osd').waitFor({ state: 'hidden' }); await page.keyboard.press('Escape'); }
+    if (await page.evaluate(() => Views.full)) { await page.locator('#osd').waitFor({ state: 'hidden', timeout: 20000 }); await page.keyboard.press('Escape'); }
     await detail.waitFor();
     await page.keyboard.press('Escape');
     await detail.waitFor({ state: 'hidden' });
