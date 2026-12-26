@@ -1332,6 +1332,35 @@ var Sports = (function () {
     });
     return out;
   }
+  /* Every channel under each guide key: an XMLTV guide often gives one listing to several (HD, 4K, a second
+     playlist), and each of them shows the broadcast. */
+  function channelsByKey(cs) {
+    var m = Object.create(null);
+    cs.forEach(function (c) { var k = Epg.keyOf ? Epg.keyOf(c) : (Epg.epgId && Epg.epgId(c)) || c.k; (m[k] || (m[k] = [])).push(c); });
+    return m;
+  }
+  /* Each broadcast's id, kept while any of its listings is still to end: the page of an open one finds it by that, and
+     the listing it was first named for may be over, or moved by the guide.  A broadcast is the one known already
+     when a channel shows it at the same time (known: id -> its listings); a new one takes an id nobody has. */
+  var dartsKnown = Object.create(null);
+  function dartsIds(groups, now) {
+    var pairs = [], taken = Object.create(null);
+    Object.keys(dartsKnown).forEach(function (id) {
+      var was = dartsKnown[id].filter(function (x) { return x.e > now; });
+      if (!was.length) { delete dartsKnown[id]; return; }
+      var at = Object.create(null); was.forEach(function (x) { (at[x.k] || (at[x.k] = [])).push(x); });
+      groups.forEach(function (g) {
+        var n = 0;
+        g.list.forEach(function (x) { (at[x.c.k] || []).forEach(function (o) { if (o.s < x.p.e && x.p.s < o.e) n += o.s === x.p.s ? 2 : 1; }); });
+        if (n) pairs.push({ g: g, id: id, n: n });
+      });
+    });
+    pairs.sort(function (a, b) { return b.n - a.n; }).forEach(function (x) { if (!x.g.id && !taken[x.id]) { x.g.id = x.id; taken[x.id] = 1; } });
+    groups.forEach(function (g) {
+      if (!g.id) { g.id = 'darts:' + Math.floor(g.s / 60000); while (dartsKnown[g.id]) g.id += 'b'; }      // two tournaments starting together
+      dartsKnown[g.id] = g.list.map(function (x) { return { k: x.c.k, s: x.p.s, e: x.p.e }; });
+    });
+  }
   var dartsIndex = null, dartsRedraw = 0;
   function dartsLater(now) {
     if (!dartsRedraw) dartsRedraw = setTimeout(function () { dartsRedraw = 0; changed(); }, Math.max(0, dartsIndex.at + ALPINE_GUIDE_MS - now));
@@ -1344,24 +1373,24 @@ var Sports = (function () {
     var day = ymd(now), ix = dartsIndex, same = ix && ix.channels === cs && ix.day === day;
     if (same && !ix.dirty) return ix;
     if (same && now - ix.at < ALPINE_GUIDE_MS) { dartsLater(now); return ix; }
-    var list = [], titles = Object.create(null), to = localDay(now, AHEAD_DAYS + 1);
+    var list = [], titles = Object.create(null), byKey = null, to = localDay(now, AHEAD_DAYS + 1);
     function kind(t) { if (titles[t] === undefined) { var x = dartsText(t); titles[t] = x ? dartsKind(x) : null; } return titles[t]; }
     if (typeof Epg !== 'undefined' && Epg.during) Epg.during(now, to, function (key, p) {
       if (p.rp || !p.t || !(DARTS.test(p.t) || DART_ONE.test(p.t))) return;
-      var k = kind(p.t), c = k !== null && chanOf(key);
-      if (c) list.push({ c: c, p: p, k: k });
+      var k = kind(p.t);
+      if (k === null) return;
+      ((byKey || (byKey = channelsByKey(cs)))[key] || []).forEach(function (c) { list.push({ c: c, p: p, k: k }); });
     });
     if (typeof Events !== 'undefined' && Events.of && (!Events.onAny || Events.onAny())) cs.forEach(function (c) {
       if (!DARTS.test(c.n) && !DART_ONE.test(c.n)) return;
       var ev = Events.of(c), k = kind(c.n);
       if (k !== null && ev && !ev.guess && ev.start < to && ev.end > now && ev.end > ev.start) list.push({ c: c, p: { s: ev.start, e: ev.end, t: ev.title || c.n, ev: 1 }, k: k });
     });
-    var map = Object.create(null);
-    var games = dartsGroups(list).map(function (b) {
-      var id = 'darts:' + Math.floor(b.s / 60000);
-      while (map[id]) id += 'b';                          // two tournaments starting together
-      map[id] = b.list;
-      return { id: id, lg: 'darts', name: b.list[0].p.t, teams: [], nets: [], venue: '', note: '', clock: '', period: 0, done: false, airing: true, noon: b.s, s: b.s, tbd: false, state: 'pre', detail: '' };
+    var map = Object.create(null), groups = dartsGroups(list);
+    dartsIds(groups, now);
+    var games = groups.map(function (b) {
+      map[b.id] = b.list;
+      return { id: b.id, lg: 'darts', name: b.list[0].p.t, teams: [], nets: [], venue: '', note: '', clock: '', period: 0, done: false, airing: true, noon: b.s, s: b.s, tbd: false, state: 'pre', detail: '' };
     });
     dartsIndex = { at: now, channels: cs, day: day, dirty: false, map: map, games: games };
     return dartsIndex;
