@@ -53,6 +53,26 @@ ok('other tournaments aren\'t the world championship', kind('Darts: World Matchp
   ok('over: gone', !Sports.rows()[0].items.some(x => x.id === g[0].id));
   guide.c2.push({ s: now + H, e: now + 2 * H, t: 'Darts: European Tour' }); updated();
   ok('a guide update is seen', Sports.rows()[0].items.some(x => x.name === 'Darts: European Tour') && passes === 2, passes);
+  // HD and 4K with one guide listing: both are offered.
+  const pass = (ms) => { now += ms || 20000; updated(); return Sports.all().filter(x => x.lg === 'darts'); };
+  chans.push({ k: 'c6', n: 'DE| Sport1 4K', g: 'g2', num: 7, of: 'c2' }); Epg.keyOf = c => c.of || c.k;
+  const tour = pass().find(x => x.name === 'Darts: European Tour');
+  ok('channels sharing one guide listing are all offered', Sports.channels(tour).map(x => x.c.k).sort().join() === 'c2,c6', Sports.channels(tour).map(x => x.c.k));
+  /* Ids: the first listing of a broadcast ends, or the guide moves it, and the page open on it still finds it; two
+     tournaments starting together keep theirs when the first is over. */
+  const A = now + 10 * H;
+  guide.c0 = [{ s: A, e: A + H, t: 'World Darts Championship' }, { s: A + 40 * H, e: A + 41 * H, t: 'Darts: Premier League' }]; guide.c1 = [{ s: A + 10 * MIN, e: A + 4 * H, t: 'Darts: MM-kisat' }]; guide.c2 = [{ s: A, e: A + 3 * H, t: 'Darts: World Matchplay' }]; guide.c3 = [];
+  const at = (k) => Sports.all().filter(x => x.lg === 'darts').find(x => Sports.channels(x).some(y => y.c.k === k));
+  pass(); const world = at('c1').id, match = at('c2').id;
+  ok('two tournaments at once have an id each', world !== match, [world, match]);
+  now = A + 2 * H; pass();
+  ok('the id stays when the first channel is done', at('c1').id === world && at('c2').id === match && Sports.byId(world).name === 'Darts: MM-kisat', [world, at('c1').id, match, at('c2').id]);
+  guide.c1[0] = { s: A + 25 * MIN, e: A + 4 * H, t: 'Darts: MM-kisat' }; pass();
+  ok('and when the guide moves it a little', at('c1').id === world, [world, at('c1').id]);
+  const c1 = guide.c1; guide.c1 = []; pass(); ok('gone from the guide: no page', Sports.byId(world) === null); guide.c1 = c1; pass();
+  ok('back in it: the same one', at('c1').id === world, [world, at('c1').id]);
+  now = A + 5 * H; pass();
+  ok('over: its id finds nothing, nor another broadcast', Sports.byId(world) === null && Sports.byId(match) === null);
   Store.settings.sportsLeagues = ['nfl'];
   ok('hidden with Blue: no darts', !Sports.all().some(x => x.lg === 'darts'));
   Date.now = realNow;
