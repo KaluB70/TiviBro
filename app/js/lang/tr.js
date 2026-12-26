@@ -5900,6 +5900,8 @@ I18n.add('tr', {
   "Not on your channels": "Kanallarınızda yok",
   "Today's sports, with scores from ESPN and the Alpine skiing schedule from FIS.  See which of your channels show them.  Blue (or Hold OK on a game) picks the leagues.": "Bugünün sporları: skorlar ESPN'den, Alp disiplini kayak programı FIS'ten.  Hangi kanallarınızın bunları yayınladığını görün.  Ligleri Blue ile (veya bir maçta OK'e basılı tutarak) seçersiniz.",
   "Which leagues Sports shows, and the order of its rows.  On Sports itself: Blue, or Hold OK on a game.": "Spor'da hangi liglerin gösterileceği ve satırların sırası.  Spor ekranında: Blue veya bir maçta OK'e basılı tutun.",
+  "Darts": "Dart",
+  "Your guide has no darts for the next week.  Blue picks the leagues.": "Rehberinizde önümüzdeki hafta için dart yok.  Mavi tuş ligleri seçer.",
   "Automatic (TiviBro's language)": "Otomatik (TiviBro'nun dili)",
   "The language of movie and show details: in the guide, Movies on now, your provider's Movies and Shows, and My media.  What isn't translated stays as your provider has it, or in English.": "Film ve dizi ayrıntılarının dili: rehberde, Şu an yayındaki filmler'de, sağlayıcınızın Filmler ve Diziler bölümlerinde ve Medyam'da.  Çevirisi olmayanlar sağlayıcınızdaki gibi veya İngilizce kalır.",
   "Movie and show titles": "Film ve dizi adları",

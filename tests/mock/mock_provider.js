@@ -201,6 +201,18 @@ function alpineSchedule() {
     race('603', now + 3 * day, "Cortina d'Ampezzo", 'SG', 'W')], on: on.s, next: next.s, end: next.e };
 }
 const alpine = process.env.MOCK_ALPINE ? alpineSchedule() : null;
+/* MOCK_DARTS=1: an evening on now on two channels, each in its own language, its highlights on a third, and tomorrow's. */
+if (process.env.MOCK_DARTS) {
+  const M = 60000, now = Math.floor(Date.now() / M) * M;
+  const put = (name, list) => {
+    const id = streams.find(s => s.name === name).stream_id;
+    sched.set(id, sched.get(id).filter(p => !list.some(x => p.s < x.e && p.e > x.s)).concat(list).sort((a, b) => a.s - b.s));
+  };
+  const show = (from, mins, t) => ({ s: now + from * M, e: now + (from + mins) * M, t, d: '' });
+  put('US| Summit Sports 1 FHD', [show(-20, 180, 'Live: PDC World Darts Championship'), show(26 * 60, 180, 'Live: PDC World Darts Championship')]);
+  put('US| Summit Sports 2 FHD', [show(-10, 170, 'Darts: MM-kisat, 3. kierros')]);
+  put('US| Arena Live HD', [show(-15, 60, 'World Darts Championship Highlights')]);
+}
 
 /* ---------- artwork ---------- */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

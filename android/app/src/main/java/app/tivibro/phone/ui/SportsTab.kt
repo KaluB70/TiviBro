@@ -1,4 +1,4 @@
-/* Sports, on the phone: ESPN scores and the FIS Alpine skiing schedule, matched to the TV's own channels.
+/* Sports, on the phone: ESPN scores, the FIS Alpine skiing schedule and the guide's darts, matched to the TV's own channels.
    A tap opens the event to see the score or schedule, watch on TV, or set a reminder for an upcoming listing.
    Team games also show the box score, leaders, standings and follow actions.  A team whose scores are hidden
    on the TV shows none here either, until "Show the score". */
@@ -69,9 +69,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private fun clock(t: Long): String = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(t))
-/** A game's score status or the broadcast timing for an Alpine race. */
+/** A broadcast from the TV's guide rather than a game with a score: an Alpine race, or darts. */
+private fun airing(g: SportGame): Boolean = g.lg == "alpine" || g.lg == "darts"
+/** A game's score status or the broadcast timing for an Alpine race or darts. */
 private fun status(g: SportGame): String = when {
-    g.lg == "alpine" && g.live -> tr("On now")
+    airing(g) && g.live -> tr("On now")
     g.hidden -> if (g.live) tr("On now, score hidden") else tr("Played, score hidden")
     g.state == "in" -> g.detail.replace(Regex("\\s+-\\s+"), " ")
     g.state == "post" -> tr("Final") + (Regex("OT|SO|/\\d").find(g.detail)?.let { " " + g.detail.replace(Regex("^Final/?", RegexOption.IGNORE_CASE), "") } ?: "")
@@ -157,7 +159,7 @@ private fun GameCard(g: SportGame, row: String, onClick: () -> Unit) {
         else Text(g.name, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.height(68.dp))
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (g.live && g.lg != "alpine") { StatusTag(true, "LIVE"); Spacer(Modifier.width(6.dp)) }
+            if (g.live && !airing(g)) { StatusTag(true, "LIVE"); Spacer(Modifier.width(6.dp)) }
             if (row == "mine" || row == "live") { Text(g.league, color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold); Spacer(Modifier.width(6.dp)) }
             Text(status(g) + if (g.state == "post") "  ·  " + dateOf(g.start) else "", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             Spacer(Modifier.weight(1f))
@@ -174,7 +176,7 @@ private fun GameCard(g: SportGame, row: String, onClick: () -> Unit) {
 private fun GameSheet(model: AppModel, id: String, first: SportGame, now: Long, playing: String, onDone: () -> Unit) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
-    val alpine = first.lg == "alpine"
+    val airing = airing(first)
     var g by remember(first.id) { mutableStateOf(first) }
     var missing by remember(first.id) { mutableStateOf(false) }
     suspend fun refreshGame() {
@@ -183,26 +185,26 @@ private fun GameSheet(model: AppModel, id: String, first: SportGame, now: Long, 
             missing = false
         } catch (e: TbException) {
             // The Sports ask shares code "tv" with other TV errors; only its explicit missing-game reply is definitive.
-            if (alpine && !e.unsigned && e.code == "tv" && saysGameGone(e.message)) missing = true
+            if (airing && !e.unsigned && e.code == "tv" && saysGameGone(e.message)) missing = true
             throw e
         }
     }
-    // Refresh live scores and Alpine listings. Guide changes can give an upcoming race its first channel.
+    // Refresh live scores and broadcast listings. Guide changes can give an upcoming race its first channel.
     LaunchedEffect(id, first.id) {
         while (true) {
             try { refreshGame() } catch (e: CancellationException) { throw e } catch (e: Exception) { }
-            if (!alpine && !g.live) break
+            if (!airing && !g.live) break
             delay(30_000)
         }
     }
     val channels = if (missing) emptyList() else g.chans
-    fun canRemind(at: Long) = !missing && g.chans.isNotEmpty() && g.state == "pre" && (!alpine || (!g.tbd && g.start > at))
+    fun canRemind(at: Long) = !missing && g.chans.isNotEmpty() && g.state == "pre" && (!airing || (!g.tbd && g.start > at))
     fun act(f: suspend () -> Unit) = scope.launch {
         try { f() } catch (e: TbException) { model.say(e.message ?: tr("The TV said no")) } catch (e: Exception) { model.say(tr("The TV didn't answer.  Is it on, and on the same network?")) }
     }
-    // A broadcast can end between sheet refreshes. Ask the TV before switching to an Alpine channel.
+    // A broadcast can end between sheet refreshes. Ask the TV before switching to its channel.
     fun watch(key: String, name: String) {
-        if (!alpine) { model.playOnTv(id, key, name); onDone(); return }
+        if (!airing) { model.playOnTv(id, key, name); onDone(); return }
         act {
             refreshGame()
             val channel = g.chans.find { it.key == key }
@@ -223,19 +225,19 @@ private fun GameSheet(model: AppModel, id: String, first: SportGame, now: Long, 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (a != null) TeamBlock(a, Modifier.weight(1f), win == 0, win == 1)
                     Column(Modifier.weight(1.2f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        if (alpine) Text(g.name, fontSize = 24.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
+                        if (airing) Text(g.name, fontSize = 24.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
                         else Text(if (g.teams.size == 2 && g.state != "pre" && !g.hidden) "${a?.shown ?: ""}  –  ${h?.shown ?: ""}" else if (g.hidden) tr("Score hidden") else clock(g.start),
                             fontSize = if (g.state != "pre" && !g.hidden) 36.sp else 24.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
                         if (!missing) Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (g.live && !alpine) { StatusTag(true, "LIVE"); Spacer(Modifier.width(6.dp)) }
-                            Text(if (!alpine && g.state == "pre" && !g.hidden) dateOf(g.start) else status(g), fontSize = 12.sp, maxLines = 1)
+                            if (g.live && !airing) { StatusTag(true, "LIVE"); Spacer(Modifier.width(6.dp)) }
+                            Text(if (!airing && g.state == "pre" && !g.hidden) dateOf(g.start) else status(g), fontSize = 12.sp, maxLines = 1)
                         }
                         Text(listOf(g.league, g.nets.firstOrNull().orEmpty()).filter { it.isNotBlank() }.joinToString("  ·  "), color = Color(0xFFD3D9EA), fontSize = 11.sp, maxLines = 1)
                     }
                     if (h != null) TeamBlock(h, Modifier.weight(1f), win == 1, win == 0)
                 }
             }
-            if (alpine) AlpineCredit(Modifier.padding(16.dp, 4.dp))
+            if (g.lg == "alpine") AlpineCredit(Modifier.padding(16.dp, 4.dp))
             // Watch on TV, a reminder, follow, show the score.
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(16.dp, 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 channels.firstOrNull()?.let { c -> Button(onClick = { watch(c.key, c.name) }, colors = ButtonDefaults.buttonColors(containerColor = Accent)) { Text(tr("Watch on TV")) } }
@@ -253,7 +255,7 @@ private fun GameSheet(model: AppModel, id: String, first: SportGame, now: Long, 
                 }
                 if (g.hidden) OutlinedButton(onClick = { act { g = model.sportsShow(id, g.id) } }) { Text(tr("Show the score")) }
             }
-            val sum = if (alpine) null else g.sum
+            val sum = if (airing) null else g.sum
             // The box score, by period, and each team's leaders.
             val lines = sum?.lines?.filter { it.periods.isNotEmpty() }.orEmpty()
             if (!g.hidden && lines.size == 2) {
@@ -278,7 +280,7 @@ private fun GameSheet(model: AppModel, id: String, first: SportGame, now: Long, 
                         }
                     }
                 }
-            } else if (!alpine && g.state == "pre") Text(tr("The box score starts with the game."), color = Muted, modifier = Modifier.padding(16.dp, 8.dp))
+            } else if (!airing && g.state == "pre") Text(tr("The box score starts with the game."), color = Muted, modifier = Modifier.padding(16.dp, 8.dp))
             // Every channel of the TV's with the game.
             Section(tr("On the TV's channels"))
             if (channels.isEmpty()) Text(if (g.nets.isNotEmpty()) tr("Not on the TV's channels.  It's on {x}.", "x" to g.nets.joinToString(", ")) else tr("Not on the TV's channels."), color = Muted, modifier = Modifier.padding(16.dp, 4.dp))

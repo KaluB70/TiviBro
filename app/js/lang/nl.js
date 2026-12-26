@@ -5900,6 +5900,8 @@ I18n.add('nl', {
   "Not on your channels": "Niet bij jouw zenders",
   "Today's sports, with scores from ESPN and the Alpine skiing schedule from FIS.  See which of your channels show them.  Blue (or Hold OK on a game) picks the leagues.": "De sport van vandaag, met scores van ESPN en het programma van het alpineskiën van de FIS.  Zie welke van je zenders ze uitzenden.  Met Blue (of OK ingedrukt houden op een wedstrijd) kies je de competities.",
   "Which leagues Sports shows, and the order of its rows.  On Sports itself: Blue, or Hold OK on a game.": "Welke competities Sport toont, en de volgorde van de rijen.  Op Sport zelf: Blue, of OK ingedrukt houden op een wedstrijd.",
+  "Darts": "Darts",
+  "Your guide has no darts for the next week.  Blue picks the leagues.": "Je gids heeft geen darts voor de komende week.  Blauw kiest de competities.",
   "Automatic (TiviBro's language)": "Automatisch (de taal van TiviBro)",
   "The language of movie and show details: in the guide, Movies on now, your provider's Movies and Shows, and My media.  What isn't translated stays as your provider has it, or in English.": "De taal van film- en seriedetails: in de gids, Films nu op tv, Films en Series van je provider en Mijn media.  Wat niet vertaald is, blijft zoals je provider het heeft, of in het Engels.",
   "Movie and show titles": "Titels van films en series",

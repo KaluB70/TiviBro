@@ -391,7 +391,7 @@ var Phone = (function () {
       if (op === 'remind') {
         var c = Sports.channels(g)[0];
         if (!c) throw new Error('None of the TV\'s channels has this game.');
-        if (g.alpine && (g.state !== 'pre' || g.tbd || g.s <= Date.now())) throw new Error(I18n.t('Reminders are for games that haven\'t started'));
+        if (g.airing && (g.state !== 'pre' || g.tbd || g.s <= Date.now())) throw new Error(I18n.t('Reminders are for games that haven\'t started'));
         var on = Sports.remind(g, c.c);
         if (on === null) throw new Error(I18n.t('Reminders are for games that haven\'t started'));
         return { on: on ? 1 : 0 };

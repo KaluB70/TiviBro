@@ -5900,6 +5900,8 @@ I18n.add('pl', {
   "Not on your channels": "Brak w twoich kanałach",
   "Today's sports, with scores from ESPN and the Alpine skiing schedule from FIS.  See which of your channels show them.  Blue (or Hold OK on a game) picks the leagues.": "Dzisiejszy sport, z wynikami z ESPN i terminarzem narciarstwa alpejskiego z FIS.  Zobacz, które z twoich kanałów je pokazują.  Niebieski (lub przytrzymaj OK na meczu) wybiera ligi.",
   "Which leagues Sports shows, and the order of its rows.  On Sports itself: Blue, or Hold OK on a game.": "Które ligi pokazuje Sport i w jakiej kolejności są wiersze.  W samym Sporcie: Niebieski lub przytrzymaj OK na meczu.",
+  "Darts": "Dart",
+  "Your guide has no darts for the next week.  Blue picks the leagues.": "W Twoim przewodniku nie ma darta na najbliższy tydzień.  Niebieski wybiera ligi.",
   "Automatic (TiviBro's language)": "Automatycznie (język TiviBro)",
   "The language of movie and show details: in the guide, Movies on now, your provider's Movies and Shows, and My media.  What isn't translated stays as your provider has it, or in English.": "Język szczegółów filmów i seriali: w przewodniku, w sekcji Filmy teraz w telewizji, w Filmach i Serialach dostawcy oraz w Moje media.  To, co nie jest przetłumaczone, zostaje jak u dostawcy albo po angielsku.",
   "Movie and show titles": "Tytuły filmów i seriali",

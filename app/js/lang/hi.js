@@ -5888,6 +5888,8 @@ I18n.add('hi', {
   "Not on your channels": "आपके चैनलों में नहीं है",
   "Today's sports, with scores from ESPN and the Alpine skiing schedule from FIS.  See which of your channels show them.  Blue (or Hold OK on a game) picks the leagues.": "आज के स्पोर्ट्स, ESPN के स्कोर और FIS के अल्पाइन स्कीइंग शेड्यूल के साथ।  देखें कि आपके कौन से चैनल इन्हें दिखाते हैं।  Blue (या किसी गेम पर OK दबाकर रखें) से लीग चुनी जाती हैं।",
   "Which leagues Sports shows, and the order of its rows.  On Sports itself: Blue, or Hold OK on a game.": "स्पोर्ट्स में कौन सी लीग दिखें और उनकी पंक्तियों का क्रम क्या हो।  स्पोर्ट्स में ही: Blue, या किसी गेम पर OK दबाकर रखें।",
+  "Darts": "डार्ट्स",
+  "Your guide has no darts for the next week.  Blue picks the leagues.": "आपकी गाइड में अगले हफ़्ते के लिए डार्ट्स नहीं है।  नीला बटन लीग चुनता है।",
   "Automatic (TiviBro's language)": "ऑटोमैटिक (TiviBro की भाषा)",
   "The language of movie and show details: in the guide, Movies on now, your provider's Movies and Shows, and My media.  What isn't translated stays as your provider has it, or in English.": "फ़िल्मों और शो की जानकारी की भाषा: गाइड, अभी चल रही फ़िल्में, आपके प्रोवाइडर की फ़िल्में और शो, और मेरा मीडिया में।  जिसका अनुवाद नहीं है, वह प्रोवाइडर जैसा या अंग्रेज़ी में रहता है।",
   "Movie and show titles": "फ़िल्मों और शो के नाम",

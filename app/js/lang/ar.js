@@ -5888,6 +5888,8 @@ I18n.add('ar', {
   "Not on your channels": "غير موجود في قنواتك",
   "Today's sports, with scores from ESPN and the Alpine skiing schedule from FIS.  See which of your channels show them.  Blue (or Hold OK on a game) picks the leagues.": "رياضة اليوم، مع النتائج من ESPN وجدول التزلج الألبي من FIS.  اعرف أي قنواتك تعرضها.  الزر Blue (أو اضغط مطولًا على OK عند مباراة) يختار الدوريات.",
   "Which leagues Sports shows, and the order of its rows.  On Sports itself: Blue, or Hold OK on a game.": "الدوريات التي تعرضها رياضة، وترتيب صفوفها.  في رياضة نفسها: Blue، أو اضغط مطولًا على OK عند مباراة.",
+  "Darts": "رمي السهام",
+  "Your guide has no darts for the next week.  Blue picks the leagues.": "لا يوجد رمي سهام في دليلك للأسبوع القادم.  الزر الأزرق يختار الدوريات.",
   "Automatic (TiviBro's language)": "تلقائي (لغة TiviBro)",
   "The language of movie and show details: in the guide, Movies on now, your provider's Movies and Shows, and My media.  What isn't translated stays as your provider has it, or in English.": "لغة تفاصيل الأفلام والمسلسلات: في الدليل، وأفلام تُعرض الآن، وأفلام ومسلسلات مزوّدك، ووسائطي.  ما لم يُترجم يبقى كما هو لدى مزوّدك أو بالإنجليزية.",
   "Movie and show titles": "عناوين الأفلام والمسلسلات",

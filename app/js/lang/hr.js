@@ -5888,6 +5888,8 @@ I18n.add('hr', {
   "Not on your channels": "Nema na vašim kanalima",
   "Today's sports, with scores from ESPN and the Alpine skiing schedule from FIS.  See which of your channels show them.  Blue (or Hold OK on a game) picks the leagues.": "Današnji sport, s rezultatima s ESPN-a i rasporedom alpskog skijanja s FIS-a.  Pogledajte koji ih vaši kanali prikazuju.  Plava (ili držite OK na utakmici) bira lige.",
   "Which leagues Sports shows, and the order of its rows.  On Sports itself: Blue, or Hold OK on a game.": "Koje lige Sport prikazuje i redoslijed njegovih redaka.  Na samom Sportu: Plava ili držite OK na utakmici.",
+  "Darts": "Pikado",
+  "Your guide has no darts for the next week.  Blue picks the leagues.": "Vaš vodič nema pikada za sljedeći tjedan.  Plava bira lige.",
   "Automatic (TiviBro's language)": "Automatski (jezik TiviBroa)",
   "The language of movie and show details: in the guide, Movies on now, your provider's Movies and Shows, and My media.  What isn't translated stays as your provider has it, or in English.": "Jezik podataka o filmovima i serijama: u vodiču, u Filmovi koji se sada prikazuju, u Filmovima i Serijama vašeg pružatelja i u Moji mediji.  Ono što nije prevedeno ostaje kako je kod pružatelja ili na engleskom.",
   "Movie and show titles": "Naslovi filmova i serija",

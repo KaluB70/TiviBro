@@ -1,4 +1,4 @@
-/* Sports: ESPN scoreboards and the FIS Alpine skiing calendar, tied to your own channels
+/* Sports: ESPN scoreboards, the FIS Alpine skiing calendar and the darts in your guide, tied to your own channels
    (claude/sports-hub-plan.md in the project notes).  The Sports screen (sportshub.js) draws it.
 
    ESPN's site API needs no key and answers the TV straight (CORS *), or through the helper where that's stopped (espn()).  It is unofficial and undocumented, so
@@ -44,6 +44,8 @@ var Sports = (function () {
     { id: 'superlig', name: 'Süper Lig', short: 'TUR', path: 'soccer/tur.1' },
     { id: 'f1', name: 'Formula 1', short: 'F1', path: 'racing/f1', race: true, team: 'f1' },
     { id: 'alpine', name: T('Alpine skiing') },
+    // Darts: ESPN has none, so it's what your own guide lists (dartsGuide), without scores.
+    { id: 'darts', name: T('Darts') },
     // Cricket: no single scoreboard, so ESPN's "header" for the sport (every series on now, see cricket()).
     { id: 'cricket', name: 'Cricket', header: 'cricket', team: 'cricket' }
   ];
@@ -105,7 +107,7 @@ var Sports = (function () {
     var d = r.date.split('-');
     var noon = +new Date(+d[0], +d[1] - 1, +d[2], 12);
     return { id: 'alpine:' + r.id, lg: 'alpine', name: r.place, teams: [], nets: [], venue: '', note: '', clock: '', period: 0,
-      done: false, alpine: r, noon: noon, s: noon, tbd: true, state: 'pre', detail: '' };
+      done: false, airing: true, alpine: r, noon: noon, s: noon, tbd: true, state: 'pre', detail: '' };
   }
   function alpineDate(g) { return g.tbd ? g.alpine.date.replace(/-/g, '') : ymd(g.s); }
 
@@ -295,6 +297,7 @@ var Sports = (function () {
      per day. */
   function load(lg, key, force) {
     if (lg.id === 'alpine') return loadAlpine();
+    if (lg.id === 'darts') return Promise.resolve({ games: dartsGames() });      // the guide is loaded already
     var day = (store[lg.id] || (store[lg.id] = {}))[key], now = Date.now(), today = key === dayKey(0);
     var ttl = !today ? AHEAD_MS : day && day.games.some(function (g) { return g.state === 'in'; }) ? LIVE_MS : TODAY_MS;
     if (day && day.err) ttl = Math.min(ttl, RETRY_MS);      // a failure isn't kept like an answer
@@ -361,6 +364,7 @@ var Sports = (function () {
     var jobs = [], mine = followedLeagues();
     loaded().forEach(function (lg) {
       if (lg.id === 'alpine') { jobs.push(loadAlpine()); return; }
+      if (lg.id === 'darts') { jobs.push(load(lg)); return; }
       jobs.push(load(lg, dayKey(0), force), load(lg, dayKey(1), force));
       // Yesterday too: last night's finals for Recent results (and a game loaded before it started doesn't stay
       // "7:30pm" for good).  The days ahead only for your teams' leagues.
@@ -377,9 +381,9 @@ var Sports = (function () {
     var out = scoreboards();
     if (alpine && leagues().indexOf(BY.alpine) >= 0) {
       var now = Date.now(), index = alpineGuide(now);
-      alpine.games.forEach(function (g) { alpineChannels(g, now, index); out.push(g); });
+      alpine.games.forEach(function (g) { airingChannels(g, now, index); out.push(g); });
     }
-    return out;
+    return leagues().indexOf(BY.darts) >= 0 ? out.concat(dartsGames()) : out;
   }
   /* Every loaded scoreboard game once. ESPN can include a game in two days' answers: the newer answer wins. */
   function scoreboards() {
@@ -396,10 +400,11 @@ var Sports = (function () {
     return out;
   }
   function day(lgId, off) {
+    if (lgId === 'darts') { var dk = ymd(localDay(Date.now(), off)); return dartsGames().filter(function (g) { return ymd(g.s) === dk; }); }
     if (lgId === 'alpine') {
       if (!alpine) return null;
       var now = Date.now(), key = ymd(localDay(now, off)), index = alpineGuide(now);
-      return alpine.games.filter(function (g) { alpineChannels(g, now, index); return alpineDate(g) === key; });
+      return alpine.games.filter(function (g) { airingChannels(g, now, index); return alpineDate(g) === key; });
     }
     var m = store[lgId] || {}, d = m[dayKey(off)]; return d ? d.games : null;
   }
@@ -421,6 +426,7 @@ var Sports = (function () {
       if (race) channels(race);
       return race || null;
     }
+    if (String(id).indexOf('darts:') === 0) return dartsGames().filter(function (x) { return x.id === id; })[0] || null;
     var g = null; scoreboards().forEach(function (x) { if (x.id === id) g = x; }); return g;
   }
 
@@ -430,7 +436,7 @@ var Sports = (function () {
   var sums = {};
   function summary(g, force) {
     var lg = BY[g.lg], c = sums[g.id], ttl = g.state === 'in' ? LIVE_MS : 60000;
-    if (!lg || g.alpine) return Promise.resolve(null);
+    if (!lg || g.airing) return Promise.resolve(null);
     // Cricket: the card has it all (the scores, how it stands, the series); no box score by period.
     if (lg.header) return Promise.resolve({ lines: [], leaders: [], standings: [], venue: g.venue || '', city: '', none: true });
     if (lg.race) return raceStandings(lg, force);
@@ -952,9 +958,10 @@ var Sports = (function () {
   /* [{ c, p, how: 'guide' | 'net' | 'league', net }] for a game, best first: the guide naming both teams, then one team at
      the right time, then the networks ESPN names.  A Favorite comes first among equals. */
   function channels(g) {
+    if (g && g.lg === 'darts') { var dm = dartsGuide(Date.now()); return airingChannels(g, Date.now(), dm && dm.map); }
     if (g && g.alpine) {
       var now = Date.now();
-      return alpineChannels(g, now, alpine && alpine.byId[g.id] ? alpineGuide(now) : null);
+      return airingChannels(g, now, alpine && alpine.byId[g.id] ? alpineGuide(now) : null);
     }
     if (!g || typeof Library === 'undefined' || !Library.data.channels.length) return [];
     // Worked out once per game until the guide's games are looked at again (cards, the page and the score bar ask
@@ -1228,6 +1235,7 @@ var Sports = (function () {
   }
   if (typeof Epg !== 'undefined' && Epg.onUpdate) Epg.onUpdate(function () {
     if (alpineIndex) { alpineIndex.dirty = true; alpineLater(Date.now()); }
+    if (dartsIndex) { dartsIndex.dirty = true; dartsLater(Date.now()); }
   });
   /* One pass over loaded guide data and dated event channels, shared by every Alpine card and detail page. */
   function alpineGuide(now) {
@@ -1256,10 +1264,11 @@ var Sports = (function () {
     });
     return map;
   }
-  /* An airing is not a live score. Keep one valid listing per visible channel, and never mix now with later. */
-  function alpineChannels(g, now, index) {
+  /* The channels of an Alpine race or a darts broadcast (g.airing), and its time and state from them.
+     An airing is not a live score. Keep one valid listing per visible channel, and never mix now with later. */
+  function airingChannels(g, now, index) {
     var matches = index && index[g.id];
-    if (!matches) { g.s = g.noon; g.tbd = true; g.state = 'pre'; g.alpineEnded = false; return []; }
+    if (!matches) { g.s = g.noon; g.tbd = true; g.state = 'pre'; g.ended = false; return []; }
     var picks = Object.create(null), aired = null, on = false;
     /* Only on channels in groups you keep hidden (TNT Sports and Eurosport in a foreign group nobody browses): those,
        marked (hid), so the card names them and the race's page offers to show the group, rather than "not on your
@@ -1281,11 +1290,90 @@ var Sports = (function () {
     });
     out.sort(function (a, b) { return Math.ceil(a.r) - Math.ceil(b.r) || tier(a.c) - tier(b.c) || a.r - b.r || (a.c.num || 9e9) - (b.c.num || 9e9); });
     var p = out.length ? out[0].p : aired;
-    g.alpineEnded = !out.length && !!aired;
+    g.ended = !out.length && !!aired;
     g.s = p ? p.s : g.noon;
     g.tbd = !p;
     g.state = on ? 'in' : 'pre';
     return out;
+  }
+
+  /* ---------- darts, from the guide alone ----------
+     No free scoreboard has darts (ESPN has none), so a card is a broadcast your guide lists: the same one on several
+     channels, whatever language each writes it in, is one card.  Not live scores: a repeat the guide doesn't mark as
+     one can't be told from the evening itself, so a card says On now, never LIVE. */
+  // Darts by name in the languages guides use.  "Dart" alone is also a car and a surname: only with a tournament or a colon.
+  var DARTS = /darts|dardos|freccette|fl[eé]chettes|tikanheit|tikkakis|pikado|дартс|डार्ट|\bpdc\b/i;
+  var DART_ONE = /\bdart\s*[:–-]|\b(vm|em|nm|wm|sm|pdc)\b.*\bdart\b|\bdart\b.*(\b(vm|em|nm|wm|sm|open|masters|premier|liga|grand|matchplay)\b|mistrzostw|turniej|sampiyon|şampiyon|turnuva)/i;
+  // Repeats, highlights and shows about darts, in plain letters (dartsText).
+  var DARTS_NOT = /highlight|\b(replay|repeat|rerun|review|preview|recap|classic|classics|documentary|story|best of|re live|wdh|wh|rediffusion|resume|replica|repris|reprise|repriza|snimka|ozet|tekrar|uusinta|kooste|dokument)\b|wiederholung|zusammenfassung|aufzeichnung|vorschau|resumen|repeticion|sintesi|samenvatting|herhaling|hojdpunkt|hoydepunkt|hojdepunkt|powtorka|skrot|sazetak|nauhoitus|jalkilahetys|melhores momentos|повтор|обзор|запись/;
+  // The tournament a title names, so two of them on at once stay two cards.  The world championship last: its short names are in others' too.
+  var DARTS_KIND = [['modus', /modus|super series/], ['premier', /premier league/], ['matchplay', /match ?play/], ['prix', /grand prix/], ['slam', /grand slam/], ['cup', /world cup/], ['ukopen', /uk open/],
+    ['players', /players champ/], ['tour', /european tour|euro tour|world series/], ['masters', /masters/], ['euro', /european champ|europameister|\bem\b/],
+    ['world', /world (darts )?champ|\b(wm|vm|mm|wk)\b|weltmeister|maailmanmestar|championnats? du monde|mundial|mundo|mondial|mistrzostwa swiata|dunya sampiyon|svjetsko|чемпионат мира|чемпіонат світу/]];
+  // A title in lower case and plain letters when it's darts being played, else ''.
+  function dartsText(t) {
+    if (!t || !(DARTS.test(t) || DART_ONE.test(t))) return '';
+    var x = t.toLowerCase();
+    if (x.normalize) x = x.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').normalize('NFC');
+    x = x.replace(/ø/g, 'o').replace(/ł/g, 'l').replace(/[-_.]+/g, ' ');
+    return DARTS_NOT.test(x) ? '' : x;
+  }
+  function dartsKind(x) { for (var i = 0; i < DARTS_KIND.length; i++) if (DARTS_KIND[i][1].test(x)) return DARTS_KIND[i][0]; return ''; }
+  /* Listings ([{ c, p, k: tournament or '' }]) as broadcasts: those starting within half an hour of the first, on
+     different channels and not naming different tournaments, are the same one. */
+  var DARTS_NEAR = 30 * 60000;
+  function dartsGroups(list) {
+    var out = [];
+    list.sort(function (a, b) { return a.p.s - b.p.s; }).forEach(function (x) {
+      var g = out.filter(function (o) { return x.p.s - o.s <= DARTS_NEAR && x.p.s < o.e && (!x.k || !o.k || x.k === o.k) && !o.has[x.c.k]; })[0];
+      if (!g) out.push(g = { s: x.p.s, e: x.p.e, k: '', has: Object.create(null), list: [] });
+      g.k = g.k || x.k; g.has[x.c.k] = 1;
+      g.list.push({ c: x.c, p: x.p, how: 'guide', net: '', r: 0 });
+    });
+    return out;
+  }
+  var dartsIndex = null, dartsRedraw = 0;
+  function dartsLater(now) {
+    if (!dartsRedraw) dartsRedraw = setTimeout(function () { dartsRedraw = 0; changed(); }, Math.max(0, dartsIndex.at + ALPINE_GUIDE_MS - now));
+  }
+  /* The guide's darts for today and the next six days, and event channels named for darts: { games, map: game id ->
+     channels }.  One pass, kept until the guide, the channels or the day change, and 15 seconds at least. */
+  function dartsGuide(now) {
+    var cs = typeof Library !== 'undefined' && Library.data.channels;
+    if (!cs || !cs.length) return null;
+    var day = ymd(now), ix = dartsIndex, same = ix && ix.channels === cs && ix.day === day;
+    if (same && !ix.dirty) return ix;
+    if (same && now - ix.at < ALPINE_GUIDE_MS) { dartsLater(now); return ix; }
+    var list = [], titles = Object.create(null), to = localDay(now, AHEAD_DAYS + 1);
+    function kind(t) { if (titles[t] === undefined) { var x = dartsText(t); titles[t] = x ? dartsKind(x) : null; } return titles[t]; }
+    if (typeof Epg !== 'undefined' && Epg.during) Epg.during(now, to, function (key, p) {
+      if (p.rp || !p.t || !(DARTS.test(p.t) || DART_ONE.test(p.t))) return;
+      var k = kind(p.t), c = k !== null && chanOf(key);
+      if (c) list.push({ c: c, p: p, k: k });
+    });
+    if (typeof Events !== 'undefined' && Events.of && (!Events.onAny || Events.onAny())) cs.forEach(function (c) {
+      if (!DARTS.test(c.n) && !DART_ONE.test(c.n)) return;
+      var ev = Events.of(c), k = kind(c.n);
+      if (k !== null && ev && !ev.guess && ev.start < to && ev.end > now && ev.end > ev.start) list.push({ c: c, p: { s: ev.start, e: ev.end, t: ev.title || c.n, ev: 1 }, k: k });
+    });
+    var map = Object.create(null);
+    var games = dartsGroups(list).map(function (b) {
+      var id = 'darts:' + Math.floor(b.s / 60000);
+      while (map[id]) id += 'b';                          // two tournaments starting together
+      map[id] = b.list;
+      return { id: id, lg: 'darts', name: b.list[0].p.t, teams: [], nets: [], venue: '', note: '', clock: '', period: 0, done: false, airing: true, noon: b.s, s: b.s, tbd: false, state: 'pre', detail: '' };
+    });
+    dartsIndex = { at: now, channels: cs, day: day, dirty: false, map: map, games: games };
+    return dartsIndex;
+  }
+  // The darts broadcasts on now or to come on your channels, each named as its best channel's guide names it.
+  function dartsGames() {
+    var now = Date.now(), ix = dartsGuide(now);
+    return ix ? ix.games.filter(function (g) {
+      var cs = airingChannels(g, now, ix.map);
+      if (cs.length) g.name = cs[0].p.t;
+      return cs.length;
+    }) : [];
   }
 
   /* ---------- a programme naming only the league ----------
@@ -1423,7 +1511,7 @@ var Sports = (function () {
     var my = every.filter(function (g) { if (seen[g.id] || !follows(g)) return false; seen[g.id] = 1; return g.state === 'pre' ? g.s > now - 6 * 3600e3 && g.s < now + WEEK : g.state === 'in'; }).sort(order).slice(0, 14);
     if (my.length) out.push({ id: 'mine', title: t('My teams'), sub: t('on now first, then what\'s next'), items: my });
     seen = {};
-    var live = every.filter(function (g) { if (g.alpine || seen[g.id] || g.state !== 'in') return false; seen[g.id] = 1; return BY[g.lg] && leagues().indexOf(BY[g.lg]) >= 0 || follows(g); }).sort(order);
+    var live = every.filter(function (g) { if (g.airing || seen[g.id] || g.state !== 'in') return false; seen[g.id] = 1; return BY[g.lg] && leagues().indexOf(BY[g.lg]) >= 0 || follows(g); }).sort(order);
     if (live.length) out.push({ id: 'live', title: t('Live now'), sub: live.length === 1 ? t('1 game') : t('{n} games', { n: live.length }), items: live });
     // Your teams' finals of the last four days, the newest first.
     seen = {};
@@ -1433,8 +1521,13 @@ var Sports = (function () {
     leagues().forEach(function (lg) {
       if (lg.id === 'alpine') {
         var from = ymd(now), to = ymd(localDay(now, AHEAD_DAYS));
-        var races = every.filter(function (g) { var d = g.alpine && !g.alpineEnded && alpineDate(g); return d && d >= from && d <= to; }).sort(order);
+        var races = every.filter(function (g) { var d = g.alpine && !g.ended && alpineDate(g); return d && d >= from && d <= to; }).sort(order);
         if (races.length) out.push({ id: 'lg:alpine', title: t(lg.name), sub: t('Schedule from FIS') + '  ·  fis-ski.com', items: races });
+        return;
+      }
+      if (lg.id === 'darts') {
+        var darts = every.filter(function (g) { return g.lg === 'darts'; }).sort(order).slice(0, 30);
+        if (darts.length) out.push({ id: 'lg:darts', title: t(lg.name), sub: t('From your guide'), items: darts });
         return;
       }
       // ESPN's scoreboard for a league out of season answers with its last game (MLB in November: the World
@@ -1468,7 +1561,7 @@ var Sports = (function () {
   function reminded(g, c) { return (Store.edits.reminders || []).some(function (r) { return r.k === c.k && Math.abs(r.s - g.s) < 60000; }); }
   function remind(g, c) {
     var s = g.s, e = s + 3 * 3600e3;
-    if (g.alpine) {
+    if (g.airing) {
       var x = channels(g).filter(function (x) { return x.c.k === c.k; })[0];
       if (!x || g.state !== 'pre' || g.tbd || x.p.s <= Date.now()) return null;
       s = x.p.s; e = x.p.e;
@@ -1487,7 +1580,7 @@ var Sports = (function () {
   // "Lions at Packers" (the guide's and reminders' way of naming a game); a race weekend's "Qatar Grand Prix: Qualifying".
   function title(g) { return g.alpine ? g.name + ' · ' + alpineLabel(g) : g.teams.length === 2 ? g.teams[0].name + ' at ' + g.teams[1].name : g.session ? g.name + ': ' + g.session : g.name; }
 
-  return { _langTiers: langTiers, darkLogo: darkLogo, netChannels: netChannels, covered: covered, rowOrder: rowOrder, setOrder: setOrder, rows: rows, when: when, follows: follows, reminded: reminded, remind: remind, loaded: loaded, refreshToday: refreshToday, readAhead: readAhead, byId: byId, summary: summary, plays: plays, playsSoon: playsSoon, arena: function (g) { return g && ARENA[g.lg] || ''; }, gameOn: gameOn, gameNamed: gameNamed, pin: pin, listingChoices: listingChoices, asSeen: asSeen, oldestSeen: oldestSeen, _keepSeen: keepSeen, listingGame: listingGame, listingLeague: listingLeague, _localNet: localNet, hidesTeam: hidesTeam, hideTeam: hideTeam, hidden: hidden, reveal: reveal, followedLeagues: followedLeagues, _readSummary: readSummary,
+  return { _dartsText: dartsText, _dartsKind: dartsKind, _dartsGroups: dartsGroups, _langTiers: langTiers, darkLogo: darkLogo, netChannels: netChannels, covered: covered, rowOrder: rowOrder, setOrder: setOrder, rows: rows, when: when, follows: follows, reminded: reminded, remind: remind, loaded: loaded, refreshToday: refreshToday, readAhead: readAhead, byId: byId, summary: summary, plays: plays, playsSoon: playsSoon, arena: function (g) { return g && ARENA[g.lg] || ''; }, gameOn: gameOn, gameNamed: gameNamed, pin: pin, listingChoices: listingChoices, asSeen: asSeen, oldestSeen: oldestSeen, _keepSeen: keepSeen, listingGame: listingGame, listingLeague: listingLeague, _localNet: localNet, hidesTeam: hidesTeam, hideTeam: hideTeam, hidden: hidden, reveal: reveal, followedLeagues: followedLeagues, _readSummary: readSummary,
     LEAGUES: LEAGUES, league: function (id) { return BY[id]; }, leagues: leagues, setLeagues: setLeagues, refresh: refresh, anyLive: anyLive, all: all, day: day, errOf: errOf, alpineLabel: alpineLabel,
     channels: channels, byNet: byNet, title: title, onChange: onChange, dayKey: dayKey, RETRY_MS: RETRY_MS, LIVE_MS: LIVE_MS, TODAY_MS: TODAY_MS, _game: game, _squash: squash, _bare: bare, _sideNames: sideNames, _race: race, _soccerKeys: clubKeys, _snorm: snorm, _cricket: function (j) { return cricket(BY.cricket, j); }, _raceStandings: readRaceStandings, _sessionIn: sessionIn, _store: store };
 })();

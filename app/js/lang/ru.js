@@ -5936,6 +5936,8 @@ I18n.add('ru', {
   "Not on your channels": "Нет в ваших каналах",
   "Today's sports, with scores from ESPN and the Alpine skiing schedule from FIS.  See which of your channels show them.  Blue (or Hold OK on a game) picks the leagues.": "Спорт сегодня: счёт матчей с ESPN и расписание горных лыж от FIS.  Смотрите, на каких ваших каналах они идут.  Лиги выбираются кнопкой Blue (или удержанием OK на игре).",
   "Which leagues Sports shows, and the order of its rows.  On Sports itself: Blue, or Hold OK on a game.": "Какие лиги показывает Спорт и в каком порядке идут его ряды.  В самом разделе «Спорт»: кнопка Blue или удержание OK на игре.",
+  "Darts": "Дартс",
+  "Your guide has no darts for the next week.  Blue picks the leagues.": "В вашей программе нет дартса на ближайшую неделю.  Синяя кнопка выбирает лиги.",
   "Automatic (TiviBro's language)": "Автоматически (язык TiviBro)",
   "The language of movie and show details: in the guide, Movies on now, your provider's Movies and Shows, and My media.  What isn't translated stays as your provider has it, or in English.": "Язык сведений о фильмах и сериалах: в телегиде, в разделе «Фильмы в эфире», в «Фильмах» и «Сериалах» провайдера и в «Мои медиа».  То, что не переведено, остаётся как у провайдера или на английском.",
   "Movie and show titles": "Названия фильмов и сериалов",
