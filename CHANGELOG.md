@@ -5,6 +5,16 @@
 <!-- Start each headline with where it applies: [All], [LG webOS], [Android TV], [Phone app] or [Website].  The release notes group by it. -->
 
 - **[All] Darts in Sports**: the darts on your channels today and for the next six days, found in your guide in any language, with the same broadcast on several channels as one card.  Turn it on with **Blue** in Sports.  There are no scores, and **On now** means the broadcast is on.
+- **[Phone app] A TV's or box's menu no longer offers Turn on when it's already on**.  In Finnish the button now says "Kytke päälle" (turn on) rather than "Ota käyttöön" (enable).
+- **[All] Sports scores load where the TV's browser couldn't fetch them**: they now come through TiviBro's helper when the first try fails.  If ESPN can't be reached at all, the Sports screen says what may be stopping it (an ad blocker, a VPN or a DNS filter).
+- **[All] Your provider's movies get their title logo and a large picture at the top**: as on **Movies on now**, with the year, rating and cast when your provider leaves them out.  Without a TMDB token this is for TiviBro in another language than English.
+- **[All] Posters in your language on your provider's Movies and Shows**: turn it on with **Settings > Movies and shows > Movie and show posters > In the metadata language**.  A title with no poster in your language keeps your provider's.
+- **[All] No English logo over a title in your language**: with no logo in your language, the title is written instead, on **Movies on now** and everywhere else.
+- **[All] The buttons under a movie's or show's summary are one press away on every row**: on your provider's Movies and Shows, **Up** goes to **Play**, **Summary** and the rest for the title you're on.  Before, they opened only from the first row.  **Up** again goes to the row above, and held it runs straight past the buttons.
+- **[All] The border round the chosen poster no longer goes missing**: on your provider's Movies and Shows, holding **Up** went past the buttons and round to the last row, and no poster had a border after that.  Held, **Up** now stops at the top.
+- **[All] Fixed the screensaver's clock standing still on a 24-hour clock**: every look showed the minutes in small letters, and they changed only once an hour.
+- **[All] Your provider's movies and shows under their titles in your language**: turn it on with **Settings > Movies and shows > Movie and show titles > In the metadata language**.  "EN - The Godfather (1972) [4K]" then shows as "EN - Kummisetä (1972) [4K]" on a Finnish TV and in the phone app, and search finds both names.  **A to Z by** picks which of the two an A to Z list goes by; your provider's own order stays as it is.
+- **[All] Movie and show details in your language**: titles, summaries and genres in the guide, on **Movies on now** and in My media now come in TiviBro's own language, and your provider's Movies and Shows get their summaries in it too, on the TV and in the phone app.  What isn't translated stays as your provider has it, or in English.  **Settings > Movies and shows > Metadata language** picks another one, now from every language TiviBro has.
 
 ## 0.6.0 (alpha 381, 2026-12-26)
 

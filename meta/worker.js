@@ -15,6 +15,8 @@
    GET /v1/movie/1406?lang=de
      -> { ok, movie: { id, title, year, releaseDate, plot, genre, country, originalLanguage, runtime, poster, backdrop,
                        backdropHd, logo, cast, directors, imdb, tmdb, trailer, score } }
+   plotLocal (a show's or movie's): whether plot is in the language asked for; false when it's the English one.
+   posterLocal: whether poster is.  logo: in that language, or one that says the title given.
    imdb and tmdb: the same title on IMDb and TMDB (skip times and subtitles are found by them); trailer: a YouTube id.
    GET /v1/posters?type=movie&lang=en&t=[["Dune",1984],["Heat",""]]   (shows unless type=movie; at most POSTERS_MAX)
      -> { ok, posters: ['https://artworks.thetvdb.com/...', ''] }   a poster for each title, '' when none is known
@@ -29,10 +31,10 @@
 
 import { top10 } from './top10.js';
 
-const API = 'https://api4.thetvdb.com/v4', ART = 'https://artworks.thetvdb.com', SHAPE = '2';
+const API = 'https://api4.thetvdb.com/v4', ART = 'https://artworks.thetvdb.com', SHAPE = '3';
 const TTL = { search: 7 * 86400, series: 3 * 86400, movie: 7 * 86400, episodes: 86400, miss: 3600 };
 // TiviBro's languages (app/js/i18n.js) as TheTVDB writes them.
-const LANGS = { en: 'eng', de: 'deu', es: 'spa', fr: 'fra', pt: 'por', 'pt-BR': 'por', ru: 'rus', it: 'ita', tr: 'tur', pl: 'pol', nl: 'nld' };
+const LANGS = { en: 'eng', de: 'deu', es: 'spa', fr: 'fra', pt: 'por', 'pt-BR': 'por', ru: 'rus', it: 'ita', tr: 'tur', pl: 'pol', nl: 'nld', ar: 'ara', hi: 'hin', hr: 'hrv', uk: 'ukr', fi: 'fin' };
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, OPTIONS', 'Access-Control-Max-Age': '86400' };
 // Artwork types (GET /artwork/types): a show's poster, background and clear logo, and a movie's.
 const ART_TYPES = { series: { poster: 2, background: 3, logo: 23 }, movie: { poster: 14, background: 15, logo: 25 } };
@@ -168,13 +170,19 @@ function common(x, l3, kind) {
   const tr = x.translations || {}, pick = (list, l) => (Array.isArray(list) ? list : []).filter(t => t && t.language === l)[0];
   const nameT = pick(tr.nameTranslations, l3), plotT = pick(tr.overviewTranslations, l3), plotE = pick(tr.overviewTranslations, 'eng');
   const arts = Array.isArray(x.artworks) ? x.artworks : [], T = ART_TYPES[kind];
-  const poster = best(arts, T.poster, l3), bg = best(arts, T.background, l3, true), logo = best(arts, T.logo, l3);
+  const poster = best(arts, T.poster, l3), bg = best(arts, T.background, l3, true), name = str((nameT && nameT.name) || x.name, 200);
+  // An English logo only over the title it says: "Batman Returns" isn't put over "Batman - paluu".
+  const nameE = pick(tr.nameTranslations, 'eng'), plain = v => str(v, 200).toLowerCase().replace(/[\s.,:;!?'"\u2019\-\u2013]+/g, '');
+  let logo = best(arts, T.logo, l3);
+  if (logo && logo.language && logo.language !== l3 && ![x.name, nameE && nameE.name].some(n => n && plain(n) === plain(name))) logo = null;
   const people = Array.isArray(x.characters) ? x.characters : [];
   const cast = people.filter(c => c && c.peopleType === 'Actor' && c.personName)
     .sort((a, b) => (b.isFeatured - a.isFeatured) || ((a.sort || 99) - (b.sort || 99))).slice(0, 6).map(c => str(c.personName, 100));
   return Object.assign({
-    id: String(x.id), title: str((nameT && nameT.name) || x.name, 200), originalTitle: str(x.name, 200), year: str(x.year, 4),
+    id: String(x.id), title: name, originalTitle: str(x.name, 200), year: str(x.year, 4),
     plot: str((plotT && plotT.overview) || (plotE && plotE.overview) || x.overview, 3000),
+    plotLocal: !!(plotT && plotT.overview),   // false: no summary in that language, so this is the English one
+    posterLocal: !!(poster && poster.language === l3),
     genre: (Array.isArray(x.genres) ? x.genres : []).slice(0, 6).map(g => str(g && g.name, 50)).filter(Boolean).join(', '),
     country: str(x.originalCountry, 3), originalLanguage: str(x.originalLanguage, 3),
     poster: poster ? art(poster.thumbnail) || art(poster.image) : art(x.image), backdrop: bg ? art(bg.thumbnail) || art(bg.image) : '', backdropHd: bg ? art(bg.image) : '',
