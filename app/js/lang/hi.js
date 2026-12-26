@@ -5965,5 +5965,7 @@ I18n.add('hi', {
   "Shelf hidden.  Arrange home shelves brings it back.": "शेल्फ़ छिपाई गई।  होम शेल्फ़ व्यवस्थित करें से वह वापस आती है।",
   "TiviBro comes up by itself when you wake the box with the remote, over the home screen.  The same Display over other apps permission as above.": "जब आप रिमोट से बॉक्स जगाते हैं, तो TiviBro होम स्क्रीन के ऊपर अपने आप खुलता है।  ऊपर वाली ही दूसरे ऐप्स के ऊपर दिखाएँ अनुमति।",
   "Not in this season's lists": "इस सीज़न की सूचियों में नहीं है",
-  "Soccer club #{x}": "फ़ुटबॉल क्लब नंबर {x}"
+  "Soccer club #{x}": "फ़ुटबॉल क्लब नंबर {x}",
+  "Darts": "डार्ट्स",
+  "Your guide has no darts for the next week.  Blue picks the leagues.": "आपकी गाइड में अगले हफ़्ते के लिए डार्ट्स नहीं है।  नीला बटन लीग चुनता है।"
 });

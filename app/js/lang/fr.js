@@ -5181,5 +5181,7 @@ I18n.add('fr', {
   "Shelf hidden.  Arrange home shelves brings it back.": "Rangée masquée.  Organiser les rangées de l'accueil la fait revenir.",
   "TiviBro comes up by itself when you wake the box with the remote, over the home screen.  The same Display over other apps permission as above.": "TiviBro s'ouvre tout seul, par-dessus l'écran d'accueil, quand vous réveillez le boîtier avec la télécommande.  La même autorisation Superposition à d'autres apps que ci-dessus.",
   "Not in this season's lists": "Absent des listes de cette saison",
-  "Soccer club #{x}": "Club de football n° {x}"
+  "Soccer club #{x}": "Club de football n° {x}",
+  "Darts": "Fléchettes",
+  "Your guide has no darts for the next week.  Blue picks the leagues.": "Votre guide n'a pas de fléchettes pour la semaine à venir.  Le bouton bleu choisit les ligues."
 });
