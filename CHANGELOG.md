@@ -4,6 +4,8 @@
 
 <!-- Start each headline with where it applies: [All], [LG webOS], [Android TV], [Phone app] or [Website].  The release notes group by it. -->
 
+- **[All] Darts in Sports**: the darts on your channels today and for the next six days, found in your guide in any language, with the same broadcast on several channels as one card.  Turn it on with **Blue** in Sports.  There are no scores, and **On now** means the broadcast is on.
+
 ## 0.6.0 (alpha 381, 2026-12-26)
 
 Pre-release: expect rough edges, and keep a backup before installing.

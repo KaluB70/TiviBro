@@ -5888,5 +5888,7 @@ I18n.add('uk', {
   "Put back and restart": "Повернути й перезапустити",
   "Not on your channels": "Немає на ваших каналах",
   "Today's sports, with scores from ESPN and the Alpine skiing schedule from FIS.  See which of your channels show them.  Blue (or Hold OK on a game) picks the leagues.": "Спорт сьогодні: рахунки від ESPN і розклад гірськолижних змагань від FIS.  Дізнайтеся, які з ваших каналів їх показують.  Лігу можна вибрати кнопкою Blue (або утримуючи OK на матчі).",
-  "Which leagues Sports shows, and the order of its rows.  On Sports itself: Blue, or Hold OK on a game.": "Які ліги показує Спорт і в якому порядку йдуть рядки.  У самому розділі Спорт: Blue або утримуйте OK на матчі."
+  "Which leagues Sports shows, and the order of its rows.  On Sports itself: Blue, or Hold OK on a game.": "Які ліги показує Спорт і в якому порядку йдуть рядки.  У самому розділі Спорт: Blue або утримуйте OK на матчі.",
+  "Darts": "Дартс",
+  "Your guide has no darts for the next week.  Blue picks the leagues.": "У вашій програмі немає дартсу на найближчий тиждень.  Синя кнопка вибирає ліги."
 });

@@ -5902,5 +5902,7 @@ I18n.add('de', {
   "Put back and restart": "Wiederherstellen und neu starten",
   "Not on your channels": "Nicht auf deinen Sendern",
   "Today's sports, with scores from ESPN and the Alpine skiing schedule from FIS.  See which of your channels show them.  Blue (or Hold OK on a game) picks the leagues.": "Der heutige Sport, mit Ergebnissen von ESPN und dem Zeitplan für Ski Alpin von der FIS.  Sieh, welche deiner Sender sie zeigen.  Mit Blue (oder OK gedrückt halten bei einem Spiel) wählst du die Ligen.",
-  "Which leagues Sports shows, and the order of its rows.  On Sports itself: Blue, or Hold OK on a game.": "Welche Ligen Sport zeigt und die Reihenfolge der Zeilen.  In Sport selbst: Blue oder OK gedrückt halten bei einem Spiel."
+  "Which leagues Sports shows, and the order of its rows.  On Sports itself: Blue, or Hold OK on a game.": "Welche Ligen Sport zeigt und die Reihenfolge der Zeilen.  In Sport selbst: Blue oder OK gedrückt halten bei einem Spiel.",
+  "Darts": "Darts",
+  "Your guide has no darts for the next week.  Blue picks the leagues.": "Dein Programmführer hat in der nächsten Woche kein Darts.  Blau wählt die Ligen."
 });

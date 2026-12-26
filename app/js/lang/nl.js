@@ -5900,5 +5900,7 @@ I18n.add('nl', {
   "Put back and restart": "Terugzetten en opnieuw starten",
   "Not on your channels": "Niet bij jouw zenders",
   "Today's sports, with scores from ESPN and the Alpine skiing schedule from FIS.  See which of your channels show them.  Blue (or Hold OK on a game) picks the leagues.": "De sport van vandaag, met scores van ESPN en het programma van het alpineskiën van de FIS.  Zie welke van je zenders ze uitzenden.  Met Blue (of OK ingedrukt houden op een wedstrijd) kies je de competities.",
-  "Which leagues Sports shows, and the order of its rows.  On Sports itself: Blue, or Hold OK on a game.": "Welke competities Sport toont, en de volgorde van de rijen.  Op Sport zelf: Blue, of OK ingedrukt houden op een wedstrijd."
+  "Which leagues Sports shows, and the order of its rows.  On Sports itself: Blue, or Hold OK on a game.": "Welke competities Sport toont, en de volgorde van de rijen.  Op Sport zelf: Blue, of OK ingedrukt houden op een wedstrijd.",
+  "Darts": "Darts",
+  "Your guide has no darts for the next week.  Blue picks the leagues.": "Je gids heeft geen darts voor de komende week.  Blauw kiest de competities."
 });

@@ -5900,5 +5900,7 @@ I18n.add('tr', {
   "Put back and restart": "Geri yükle ve yeniden başlat",
   "Not on your channels": "Kanallarınızda yok",
   "Today's sports, with scores from ESPN and the Alpine skiing schedule from FIS.  See which of your channels show them.  Blue (or Hold OK on a game) picks the leagues.": "Bugünün sporları: skorlar ESPN'den, Alp disiplini kayak programı FIS'ten.  Hangi kanallarınızın bunları yayınladığını görün.  Ligleri Blue ile (veya bir maçta OK'e basılı tutarak) seçersiniz.",
-  "Which leagues Sports shows, and the order of its rows.  On Sports itself: Blue, or Hold OK on a game.": "Spor'da hangi liglerin gösterileceği ve satırların sırası.  Spor ekranında: Blue veya bir maçta OK'e basılı tutun."
+  "Which leagues Sports shows, and the order of its rows.  On Sports itself: Blue, or Hold OK on a game.": "Spor'da hangi liglerin gösterileceği ve satırların sırası.  Spor ekranında: Blue veya bir maçta OK'e basılı tutun.",
+  "Darts": "Dart",
+  "Your guide has no darts for the next week.  Blue picks the leagues.": "Rehberinizde önümüzdeki hafta için dart yok.  Mavi tuş ligleri seçer."
 });

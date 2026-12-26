@@ -5107,5 +5107,7 @@ I18n.add('fr', {
   "This channel's catch-up didn't answer a moment ago": "Le rattrapage de cette chaîne n'a pas répondu à l'instant",
   "Not on your channels": "Pas dans vos chaînes",
   "Today's sports, with scores from ESPN and the Alpine skiing schedule from FIS.  See which of your channels show them.  Blue (or Hold OK on a game) picks the leagues.": "Le sport du jour, avec les scores d'ESPN et le calendrier du ski alpin de la FIS.  Voyez quelles chaînes les diffusent.  Bleu (ou OK maintenu sur un match) choisit les ligues.",
-  "Which leagues Sports shows, and the order of its rows.  On Sports itself: Blue, or Hold OK on a game.": "Les ligues affichées dans Sport et l'ordre de ses lignes.  Dans Sport même : Bleu, ou OK maintenu sur un match."
+  "Which leagues Sports shows, and the order of its rows.  On Sports itself: Blue, or Hold OK on a game.": "Les ligues affichées dans Sport et l'ordre de ses lignes.  Dans Sport même : Bleu, ou OK maintenu sur un match.",
+  "Darts": "Fléchettes",
+  "Your guide has no darts for the next week.  Blue picks the leagues.": "Votre guide n'a pas de fléchettes pour la semaine à venir.  Le bouton bleu choisit les ligues."
 });

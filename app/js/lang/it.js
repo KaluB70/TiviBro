@@ -5900,5 +5900,7 @@ I18n.add('it', {
   "Put back and restart": "Ripristina e riavvia",
   "Not on your channels": "Non nei tuoi canali",
   "Today's sports, with scores from ESPN and the Alpine skiing schedule from FIS.  See which of your channels show them.  Blue (or Hold OK on a game) picks the leagues.": "Gli sport di oggi, con i risultati da ESPN e il calendario dello sci alpino dalla FIS.  Scopri quali dei tuoi canali li trasmettono.  Con Blue (o tenendo premuto OK su una partita) scegli i campionati.",
-  "Which leagues Sports shows, and the order of its rows.  On Sports itself: Blue, or Hold OK on a game.": "Quali campionati mostra Sport e l'ordine delle sue righe.  In Sport: Blue, oppure tieni premuto OK su una partita."
+  "Which leagues Sports shows, and the order of its rows.  On Sports itself: Blue, or Hold OK on a game.": "Quali campionati mostra Sport e l'ordine delle sue righe.  In Sport: Blue, oppure tieni premuto OK su una partita.",
+  "Darts": "Freccette",
+  "Your guide has no darts for the next week.  Blue picks the leagues.": "La tua guida non ha freccette per la prossima settimana.  Il blu sceglie i campionati."
 });

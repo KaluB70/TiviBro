@@ -5888,5 +5888,7 @@ I18n.add('hr', {
   "Put back and restart": "Vrati i ponovno pokreni",
   "Not on your channels": "Nema na vašim kanalima",
   "Today's sports, with scores from ESPN and the Alpine skiing schedule from FIS.  See which of your channels show them.  Blue (or Hold OK on a game) picks the leagues.": "Današnji sport, s rezultatima s ESPN-a i rasporedom alpskog skijanja s FIS-a.  Pogledajte koji ih vaši kanali prikazuju.  Plava (ili držite OK na utakmici) bira lige.",
-  "Which leagues Sports shows, and the order of its rows.  On Sports itself: Blue, or Hold OK on a game.": "Koje lige Sport prikazuje i redoslijed njegovih redaka.  Na samom Sportu: Plava ili držite OK na utakmici."
+  "Which leagues Sports shows, and the order of its rows.  On Sports itself: Blue, or Hold OK on a game.": "Koje lige Sport prikazuje i redoslijed njegovih redaka.  Na samom Sportu: Plava ili držite OK na utakmici.",
+  "Darts": "Pikado",
+  "Your guide has no darts for the next week.  Blue picks the leagues.": "Vaš vodič nema pikada za sljedeći tjedan.  Plava bira lige."
 });

@@ -5933,5 +5933,7 @@ I18n.add('es', {
   "This channel's catch-up didn't answer a moment ago": "El Catch-up de este canal no respondió hace un momento",
   "Not on your channels": "No está en tus canales",
   "Today's sports, with scores from ESPN and the Alpine skiing schedule from FIS.  See which of your channels show them.  Blue (or Hold OK on a game) picks the leagues.": "Los deportes de hoy, con resultados de ESPN y el calendario de esquí alpino de la FIS.  Mira cuáles de tus canales los transmiten.  Azul (o mantén OK en un partido) elige las ligas.",
-  "Which leagues Sports shows, and the order of its rows.  On Sports itself: Blue, or Hold OK on a game.": "Qué ligas muestra Deportes y el orden de sus filas.  En Deportes: Azul, o mantén OK en un partido."
+  "Which leagues Sports shows, and the order of its rows.  On Sports itself: Blue, or Hold OK on a game.": "Qué ligas muestra Deportes y el orden de sus filas.  En Deportes: Azul, o mantén OK en un partido.",
+  "Darts": "Dardos",
+  "Your guide has no darts for the next week.  Blue picks the leagues.": "Tu guía no tiene dardos para la próxima semana.  El azul elige las ligas."
 });
