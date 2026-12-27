@@ -747,6 +747,8 @@ var Phone = (function () {
       Views.quickAct(a);
       return need(c && c.lang).then(function () { return inLang(c && c.lang, function () { return Views.quickPhone(a); }); });
     },
+    // The answer to the question on screen (state.dialog, on a phone): its PIN, the row picked, or Back.
+    dialog: function (a) { return { ok: UI.answer(+a.id, a) }; },
     // A subtitle file sent from the phone (its text, decoded there): a track on what plays now, switched on.
     subfile: function (a, c) {
       var text = String(a.text || ''), name = String(a.name || 'Subtitles.srt').slice(0, 200);
@@ -762,6 +764,7 @@ var Phone = (function () {
     },
     restore: function (a) {
       return Backup.restore(a.backup).then(function (info) {
+        if (info.playlists) setupMode(false);          // said now: TiviBro is some time restarting, and phones offered Set up again meanwhile
         U.toast('Backup restored from your phone: ' + info.playlists + ' playlist' + (info.playlists === 1 ? '' : 's') + '.  Restarting TiviBro…', 4000);
         setTimeout(function () { location.reload(); }, 2000);
         return info;
@@ -822,6 +825,12 @@ var Phone = (function () {
     }
     var ins = inputs();
     if (ins.length) out.inputs = ins;
+    // On a phone this page is hidden: its question goes to the phone app, answered with `dialog`.  must: Who's watching.
+    if (typeof Platform !== 'undefined' && Platform.phone) {
+      if (typeof Profiles !== 'undefined' && Profiles.open) Profiles.again();
+      var q = UI.asked;
+      if (q) { if (typeof Profiles !== 'undefined' && Profiles.open) q.must = 1; out.dialog = q; }
+    }
     // Movies and Shows tabs on the phone only when the provider has them.
     var vk = Vod.offered();          // several playlists on: any of them
     out.vod2 = { mediaLibraryVersion:2, movies: vk.indexOf('movie') >= 0, series: vk.indexOf('series') >= 0, media: typeof MediaStore !== 'undefined' && MediaStore.sources().length > 0, onnow: typeof Movies !== 'undefined' && Movies.on(), sports: typeof SportsHub !== 'undefined' && Store.settings.sportsTab !== false, plex: typeof Plex !== 'undefined' && Plex.added(), jellyfin: typeof Jellyfin !== 'undefined' && Jellyfin.added(), mediaRows: typeof MediaPhone !== 'undefined' };
@@ -1005,8 +1014,20 @@ var Phone = (function () {
     });
   }
 
+  /* What is on, in short, for the phone's player and its notification (android/tv PhoneEngine), as JSON: { on, live, t
+     (the channel or title), s (what is on it), err (the message over the picture when it doesn't play) }. */
+  function brief() {
+    var c = Views.playing, v = Views.vod, o = { on: false, live: true, t: '', s: '', err: '' }, e = document.getElementById('vidError');
+    try {
+      if (Views.mode === 'vod' && v && v.meta) { o.on = true; o.live = false; o.t = String(v.meta.title || ''); }
+      else if (c) { var n = Epg.peek(c); o.on = true; o.live = Views.mode === 'live'; o.t = String(Library.name(c)); if (n && n.now) o.s = String(n.now.t || ''); }
+      if (e && !e.classList.contains('hidden')) o.err = String(e.innerText || '');
+    } catch (x) {}
+    return JSON.stringify(o);
+  }
+
   return {
-    start: start, refresh: refresh, setupMode: setupMode, sendLineup: function () { lineupAt = 0; sendLineup(); }, launched: launched, turn: turn, rename: rename, forget: forget, showPair: showPair, ago: ago,
+    brief: brief, start: start, refresh: refresh, setupMode: setupMode, sendLineup: function () { lineupAt = 0; sendLineup(); }, launched: launched, turn: turn, rename: rename, forget: forget, showPair: showPair, ago: ago,
     get status() { return st; },
     set onChange(fn) { onChange = fn; }
   };

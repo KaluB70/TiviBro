@@ -13,6 +13,8 @@
 package app.tivibro.phone
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
@@ -55,6 +57,10 @@ object I18n {
         use(code, read)
     }
 
+    /** This phone's own screens are on (local/Local.kt): what is said about the TV elsewhere is said about TiviBro here
+     *  ([hereWord]).  Compose state, so a screen already drawn follows. */
+    var here by androidx.compose.runtime.mutableStateOf(false)
+
     @Volatile private var started = false
     /** Outside the app's screen (the Quick Settings tile): the phone's language, once. */
     fun ensure(context: Context) { if (!started) init(context) }
@@ -77,6 +83,7 @@ object I18n {
     /** The text in the language, with {n}, {x}... filled from [vars]. */
     fun t(s: String, vararg vars: Pair<String, Any?>): String {
         if (s.isEmpty()) return s
+        if (here) hereWord(s)?.let { return fill(it, vars) }
         val v = dict[s] ?: return fill(s, vars)
         val n = vars.firstOrNull { it.first == "n" }?.second
         val text = if (v is List<*>) (v.getOrNull(plural(lang, n)) ?: v.lastOrNull())?.toString() ?: s else v.toString()

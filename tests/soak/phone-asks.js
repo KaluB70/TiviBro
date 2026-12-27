@@ -576,6 +576,31 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   // A login the server turns down: the reason, and what the TV tried, masked (issue #87).
   const wrong = await C.ask(cred, 'playlist', { type: 'xtream', server: 'http://127.0.0.1:9', user: 'demo', pass: 'nottheword' }, { seal: true }).catch((e) => e);
   ok('a login that fails comes back with what the TV tried, masked', wrong.code === 'tv' && Array.isArray(wrong.log) && wrong.log.length > 0 && !wrong.log.some((l) => /nottheword/.test(l)), JSON.stringify({ m: wrong.message, log: wrong.log }).slice(0, 400));
+  /* TiviBro on the phone itself (Platform.phone): its page is hidden, so its questions reach the phone app as state.dialog
+     and are answered there.  Two profiles, the second with a PIN. */
+  const dlg = async (want) => { let x = null; for (let i = 0; i < 12; i++) { x = ((await C.call(cred, 'GET', '/v1/state')).state || {}).dialog || null; if (want(x)) return x; await wait(500); } return x; };
+  ok('a TV sends no question to the phone', await p2.evaluate(() => { UI.menu('On the TV', [{ label: 'One' }]); return UI.modalOpen; }) && !(await wait(2500), (await C.call(cred, 'GET', '/v1/state')).state.dialog));
+  await p2.evaluate(() => { UI.close(); Platform.phone = true; Store.settings.me = { name: 'Kalle' }; Store.settings.profiles = [{ id: 'two', name: 'Second' }]; Store.settings.profiles[0].pin = Profiles._test.hash('two', '2468'); window.__who = ''; Profiles.choose(() => { window.__who = Profiles.current().name; }); });
+  const w1 = await dlg((x) => x && x.kind === 'menu');
+  ok('who\'s watching is asked on the phone', w1 && w1.must === 1 && w1.items.map((i) => i.label).join() === 'Kalle,Second' && w1.items[0].on === 1, JSON.stringify(w1));
+  await ask('dialog', { id: w1.id }, { seal: true });
+  const w2 = await dlg((x) => x && x.id !== w1.id);
+  ok('…Back doesn\'t get past it', w2 && w2.kind === 'menu' && w2.must === 1, JSON.stringify(w2));
+  await ask('dialog', { id: w2.id, at: 1 }, { seal: true });
+  const w3 = await dlg((x) => x && x.kind === 'pin');
+  ok('…the profile\'s PIN is asked next', w3 && /Second/.test(w3.title), JSON.stringify(w3));
+  await ask('dialog', { id: w3.id, pin: '1111' }, { seal: true });
+  const w4 = await dlg((x) => x && x.kind === 'menu' && x.id !== w2.id);
+  ok('…a wrong PIN asks again, still as before', w4 && w4.must === 1 && await p2.evaluate(() => Profiles.current().id === ''), JSON.stringify(w4));
+  await ask('dialog', { id: w4.id, at: 1 }, { seal: true });
+  const w5 = await dlg((x) => x && x.kind === 'pin' && x.id !== w3.id);
+  const right = await ask('dialog', { id: w5.id, pin: '2468' }, { seal: true });
+  ok('…the right one goes into the profile', right.ok === true && await p2.evaluate(() => window.__who === 'Second' && !Profiles.open), JSON.stringify(right));
+  ok('…and the question is gone', !(await dlg((x) => !x)));
+  ok('…an answer to one that is gone is refused', (await ask('dialog', { id: w5.id, pin: '2468' }, { seal: true })).ok === false);
+  const br = await p2.evaluate(() => { const c = Library.channels(Library.ALL)[0]; Views.startChannel(c, true); const a = JSON.parse(Phone.brief()); Views.stopAll(); return { a, b: JSON.parse(Phone.brief()), n: Library.name(c) }; });
+  ok('what is on, for the phone\'s player and its notification', br.a.on && br.a.live && br.a.t === br.n && !br.b.on, JSON.stringify(br));
+  await p2.evaluate(() => { Profiles.switchTo('', () => {}); Platform.phone = false; Store.settings.profiles = []; Store.saveSettings(); });
   // Typed in on the phone with its type picked (the phone's Add a playlist form).
   const typed = await ask('playlist', { type: 'xtream', server: 'http://127.0.0.1:8077', user: 'demo', pass: 'demo', name: 'Typed on the phone' }, { seal: true });
   ok('an Xtream Codes login typed on the phone adds a playlist', typed && /Added/.test(typed.msg) && await p2.evaluate(() => Store.settings.playlists.some((p) => p.name === 'Typed on the phone' && p.type === 'xtream')), JSON.stringify(typed));

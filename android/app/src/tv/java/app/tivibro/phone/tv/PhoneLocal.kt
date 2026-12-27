@@ -1,10 +1,15 @@
 package app.tivibro.phone.tv
 
 import android.app.Activity
+import android.content.ComponentName
+import android.content.Context
+import android.content.pm.PackageManager
 import android.widget.FrameLayout
 import app.tivibro.phone.local.LocalEngine
 import app.tivibro.phone.local.LocalHelper
 import app.tivibro.phone.local.LocalPlay
+import app.tivibro.phone.tr
+import app.tivibro.tv.HelperService
 import app.tivibro.tv.PhoneEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -18,7 +23,7 @@ import kotlinx.coroutines.flow.stateIn
 class PhoneLocal : LocalEngine {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     @Volatile private var app: android.content.Context? = null
-    override val play: StateFlow<LocalPlay> = PhoneEngine.play.map { LocalPlay(it.open, it.playing, it.buffering, it.error) }
+    override val play: StateFlow<LocalPlay> = PhoneEngine.play.map { LocalPlay(it.open, it.playing, it.buffering, it.error, it.on, it.title, it.sub, it.live, it.audio, it.askData, it.w, it.h) }
         .stateIn(scope, SharingStarted.Eagerly, LocalPlay())
     override fun start(a: Activity) { app = a.applicationContext; PhoneEngine.start(a) }
     override fun stop(a: Activity) = PhoneEngine.stop(a)
@@ -26,4 +31,16 @@ class PhoneLocal : LocalEngine {
     override fun show(into: FrameLayout) = PhoneEngine.show(into)
     override fun hide(from: FrameLayout) = PhoneEngine.hide(from)
     override fun stopPlay() = PhoneEngine.stopPlay()
+    /* The box's own screen is no use on a phone, and it answers tivibro: links too, so Android asked which of the two
+       should open a pairing link. */
+    override fun prepare(c: Context) {
+        PhoneEngine.words = { tr(it) }
+        if (!HelperService.onPhone(c)) return
+        runCatching { c.packageManager.setComponentEnabledSetting(ComponentName(c, "app.tivibro.tv.TvActivity"), PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP) }
+    }
+    override fun press(key: String) = PhoneEngine.press(key)
+    override fun audio(on: Boolean) = PhoneEngine.audio(on)
+    override fun answerData(yes: Boolean, always: Boolean) = PhoneEngine.answerData(yes, always)
+    override fun dataAlways(c: Context) = PhoneEngine.dataAlways(c)
+    override fun setDataAlways(c: Context, on: Boolean) = PhoneEngine.setDataAlways(c, on)
 }

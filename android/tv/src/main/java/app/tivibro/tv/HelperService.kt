@@ -213,6 +213,14 @@ class HelperService : Service() {
             return am.runningAppProcesses?.any { it.processName == c.packageName + ":helper" } == true
         }
 
+        /** Ends the helper on a phone that no longer uses it (PhoneEngine): its process with it, so the next start is fresh. */
+        fun end(c: Context) {
+            try { c.stopService(Intent(c, HelperService::class.java)) } catch (e: Exception) {}
+            val am = c.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+            am.runningAppProcesses?.firstOrNull { it.processName == c.packageName + ":helper" }?.let { android.os.Process.killProcess(it.pid) }
+            readyFile(c).delete()
+        }
+
         /** A phone or tablet, not a TV or box: the same test the app's start makes (MainActivity.toTvFace). */
         fun onPhone(c: Context): Boolean {
             val pm = c.packageManager

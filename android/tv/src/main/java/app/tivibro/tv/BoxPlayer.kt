@@ -204,6 +204,8 @@ class BoxPlayer(private val activity: android.app.Activity?, private val root: F
         if (phone) {
             p.setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
             p.setHandleAudioBecomingNoisy(true)
+            p.setWakeMode(C.WAKE_MODE_NETWORK)          // the sound goes on with the screen off
+            if (noVideo) p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true).build()
         }
         val sv = SurfaceView(ctx)
         root.addView(sv, 0, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -318,6 +320,18 @@ class BoxPlayer(private val activity: android.app.Activity?, private val root: F
         val was = sv.layoutParams
         if (was != null && was.width == pw && was.height == ph) return
         sv.layoutParams = FrameLayout.LayoutParams(pw, ph, android.view.Gravity.CENTER)
+    }
+    /* A phone playing the sound alone (Audio only, or the screen locked): the picture isn't decoded, which is most of
+       the battery a video takes.  Kept for the next channel too. */
+    private var noVideo = false
+    private var lastW = 0
+    private var lastH = 0
+    fun video(on: Boolean) {
+        if (noVideo == !on) return
+        noVideo = !on
+        val p = player ?: return
+        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, noVideo).build()
+        tick()
     }
     /** The phone's picture placed again: its place on the screen changed size. */
     fun resized() { surface?.let { if (phone) fill(it) } }
@@ -542,6 +556,11 @@ class BoxPlayer(private val activity: android.app.Activity?, private val root: F
         val p = player ?: return
         val state = when (p.playbackState) { Player.STATE_BUFFERING -> "buffering"; Player.STATE_READY -> "ready"; Player.STATE_ENDED -> "ended"; else -> "idle" }
         val dur = p.duration
+        /* With the picture off there is no size, and the page waits for one before it takes a video as started: the size
+           it had, or any. */
+        var vw = Math.round(p.videoSize.width * p.videoSize.pixelWidthHeightRatio); var vh = p.videoSize.height
+        if (vw > 0) { lastW = vw; lastH = vh }
+        else if (noVideo && p.playbackState == Player.STATE_READY) { vw = if (lastW > 0) lastW else 1280; vh = if (lastH > 0) lastH else 720 }
         val audio = JSONArray()
         // The subtitle tracks (HLS and DASH subtitles, a file's own), for the page's Subtitles menu; captions apart.
         val text = JSONArray()
@@ -566,7 +585,7 @@ class BoxPlayer(private val activity: android.app.Activity?, private val root: F
             .put("pos", p.currentPosition / 1000.0).put("dur", if (dur == C.TIME_UNSET) -1.0 else dur / 1000.0)
             .put("buf", p.bufferedPosition / 1000.0).put("live", p.isCurrentMediaItemLive)
             // w as shown (anamorphic pixels); win: how far the stream can be gone back in (a live pause buffer's playlist)
-            .put("w", Math.round(p.videoSize.width * p.videoSize.pixelWidthHeightRatio)).put("h", p.videoSize.height).put("rate", p.playbackParameters.speed.toDouble())
+            .put("w", vw).put("h", vh).put("rate", p.playbackParameters.speed.toDouble())
             .put("win", if (dur == C.TIME_UNSET || dur <= 0) 0.0 else dur / 1000.0)
             .put("audio", audio).put("text", text).put(if (textPick.isEmpty()) "cc" else "sub", ccJson()).put("ccTrack", ccPicked).put("err", error).put("errCode", errorCode).toString()
         told()
