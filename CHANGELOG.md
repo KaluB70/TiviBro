@@ -4,6 +4,12 @@
 
 <!-- Start each headline with where it applies: [All], [LG webOS], [Android TV], [Phone app] or [Website].  The release notes group by it. -->
 
+- **[Android TV] TiviBro opens much faster**: your channels are on screen while the rest of TiviBro is still starting, instead of after it.  The arrows work at once; a channel or button you press in that moment is done as soon as it can be.  The first start after an update, and one after TiviBro closed unexpectedly, can still take longer.
+- **[All] Big channel lists are on screen sooner at the start**: the quality tags (FHD, HD) next to names come a moment after the channels, since finding which channels are there more than once meant going through the whole list first.
+- **[All] A small ring by the clock shows that something is still loading**: TiviBro still starting behind your channels on an Android box, the channel list being read again, or programme info on its way.  It isn't there for anything that takes less than a moment.
+- **[All] A channel whose programmes are on their way says "Loading…"** in the guide, instead of "No information" until they came.
+- **[All] The log says how long a start took**: one line with the time to the first screen and what it was spent on, for problem reports.
+
 ## 0.6.0 (alpha 394, 2027-01-01)
 
 Pre-release: expect rough edges, and keep a backup before installing.
