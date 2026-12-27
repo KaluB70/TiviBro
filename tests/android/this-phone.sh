@@ -73,6 +73,8 @@ press() {
 sleep 20
 adb install -r "$APK" || exit 1
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
+# "Pixel Launcher isn't responding" on a slow machine would take a tap meant for the app.
+adb shell settings put global hide_error_dialogs 1
 # Android's own "Viewing full screen" hint, shown once, would take the first Back.
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb logcat -c
