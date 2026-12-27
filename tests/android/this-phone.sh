@@ -140,9 +140,10 @@ picture 0.05 0.12 0.95 0.30 || fail "no picture after the small window"
 adb shell input keyevent KEYCODE_SLEEP; sleep 15
 one "with the phone locked" "the sound stopped with the phone locked"
 session | grep -qE "state=(PLAYING|3)|PLAYING\(3\)" || { session; fail "nothing plays for Android with the phone locked"; }
-T1=$(session | grep -i "description=" | head -1); adb shell cmd media_session dispatch next; sleep 12
-T2=$(session | grep -i "description=" | head -1); echo "$T1 -> $T2"
-[ -n "$T1" ] && [ "$T1" != "$T2" ] || fail "the next button did not change the channel with the phone locked"
+# (Several of the mock's channels have the same name, so by what the player opens, not by the title.)
+opened() { adb logcat -d | grep -c 'tivibro:player\] Start "'; }
+T1=$(opened); adb shell cmd media_session dispatch next; sleep 12; T2=$(opened); echo "opened $T1 -> $T2"
+[ "$T2" -gt "$T1" ] || fail "the next button did not change the channel with the phone locked"
 one "after the next button" "the next channel does not play with the phone locked"
 adb shell input keyevent KEYCODE_WAKEUP; sleep 3; shot 11-locked
 adb shell wm dismiss-keyguard; sleep 5
