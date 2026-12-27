@@ -125,9 +125,19 @@ object PhoneEngine {
         away = _play.value.on && (audioOnly || !awake0)
         if (away) { box?.video(false); Log.i(TAG, "left: the sound goes on") }
         else letGo(app)
-        (web?.parent as? ViewGroup)?.let { host -> host.removeView(web); (host.parent as? ViewGroup)?.removeView(host) }
+        // Taken out of its window the page counts as hidden, whatever is said: it stays there while the sound goes on.
+        if (!away) detach()
         a.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         activity = null
+    }
+
+    private fun detach() { (web?.parent as? ViewGroup)?.let { host -> host.removeView(web); (host.parent as? ViewGroup)?.removeView(host) } }
+    /** The activity is closed for good (onDestroy; swiped away): what played with the app left ends with it. */
+    fun closed(a: Activity) {
+        if (activity != null && activity !== a) return
+        if (((web?.parent as? View)?.parent as? View)?.context !== a && activity !== a) return
+        if (away) { stopPlay(); a.applicationContext.let { app -> main.post { if (away) letGo(app) } } }
+        detach(); activity = null
     }
 
     // Nothing plays behind other apps: the page hidden, the helper no longer held, and both ended after a while.
