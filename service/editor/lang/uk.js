@@ -2587,5 +2587,6 @@ I18n.add('uk', {
   "Watch on this phone": "Дивитися на цьому телефоні",
   "Full screen": "На весь екран",
   "Leave full screen": "Вийти з повноекранного режиму",
-  "TiviBro didn't start on this phone.  Close the app and open it again.": "TiviBro не запустився на цьому телефоні.  Закрийте застосунок і відкрийте його знову."
+  "TiviBro didn't start on this phone.  Close the app and open it again.": "TiviBro не запустився на цьому телефоні.  Закрийте застосунок і відкрийте його знову.",
+  "Ready": "Готово"
 });

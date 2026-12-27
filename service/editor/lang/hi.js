@@ -2587,5 +2587,6 @@ I18n.add('hi', {
   "Watch on this phone": "इस फ़ोन पर देखें",
   "Full screen": "पूरी स्क्रीन",
   "Leave full screen": "पूरी स्क्रीन से बाहर निकलें",
-  "TiviBro didn't start on this phone.  Close the app and open it again.": "TiviBro इस फ़ोन पर शुरू नहीं हुआ।  ऐप बंद करके फिर से खोलें।"
+  "TiviBro didn't start on this phone.  Close the app and open it again.": "TiviBro इस फ़ोन पर शुरू नहीं हुआ।  ऐप बंद करके फिर से खोलें।",
+  "Ready": "तैयार"
 });

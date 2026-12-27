@@ -2587,5 +2587,6 @@ I18n.add('ar', {
   "Watch on this phone": "المشاهدة على هذا الهاتف",
   "Full screen": "ملء الشاشة",
   "Leave full screen": "الخروج من ملء الشاشة",
-  "TiviBro didn't start on this phone.  Close the app and open it again.": "لم يبدأ TiviBro على هذا الهاتف.  أغلق التطبيق وافتحه مرة أخرى."
+  "TiviBro didn't start on this phone.  Close the app and open it again.": "لم يبدأ TiviBro على هذا الهاتف.  أغلق التطبيق وافتحه مرة أخرى.",
+  "Ready": "جاهز"
 });
