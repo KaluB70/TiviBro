@@ -61,6 +61,14 @@ print('light %.1f, change %.2f'%(light,diff)); sys.exit(0 if light>20 and diff>0
 PY
 }
 picture() { for i in $(seq 1 15); do moving "$@" && return 0; sleep 2; done; return 1; }
+# One of the player's buttons (upright, picture on top).  They go away after four seconds and reading the screen takes
+# about as long, so: where it is first, then, once they are gone, a tap on the picture and one on the button at once.
+press() {
+  local i w=""
+  for i in 1 2 3 4; do w=$(find_text "$1"); [ -n "$w" ] && break; adb shell input tap 540 430; sleep 1; done
+  [ -n "$w" ] || fail "no $1 button"
+  sleep 6; adb shell "input tap 540 430; sleep 0.5; input tap $w"
+}
 
 sleep 20
 adb install -r "$APK" || exit 1
@@ -94,11 +102,7 @@ CH=$(grep -E "Nova News|Metro Report|Global Desk|Capitol Wire" "$OUT/ui.xml.txt"
 echo "playing $CH"; tap "$CH"
 picture 0.05 0.12 0.95 0.30 || fail "no moving picture"
 shot 6-playing; echo "ok: a channel plays"
-# The player's buttons go away by themselves; a tap brings them back.
-buttons() { [ -n "$(find_text "Stop")" ] || { adb shell input tap $1; sleep 1; }; }
-buttons "540 430"; w=$(find_text "Full screen"); [ -n "$w" ] || { adb shell input tap 540 430; sleep 1; w=$(find_text "Full screen"); }
-[ -n "$w" ] || fail "no Full screen button"
-adb shell input tap $w; sleep 4
+press "Full screen"; sleep 4
 picture 0.2 0.2 0.8 0.8 || fail "no picture on the full screen"
 shot 7-full
 python3 -c "from PIL import Image;import sys;w,h=Image.open('$OUT/7-full.png').size;sys.exit(0 if w>h else 1)" || fail "full screen did not turn sideways"
@@ -106,9 +110,7 @@ echo "ok: full screen"
 adb shell input keyevent KEYCODE_BACK; sleep 4
 picture 0.05 0.12 0.95 0.30 || fail "no picture after full screen"
 shot 8-back
-adb shell input tap 540 430; sleep 1; w=$(find_text "Channel up"); [ -n "$w" ] || { adb shell input tap 540 430; sleep 1; w=$(find_text "Channel up"); }
-[ -n "$w" ] || fail "no Channel up button"
-adb shell input tap $w; sleep 5
+press "Channel up"; sleep 5
 picture 0.05 0.12 0.95 0.30 || fail "no picture after changing the channel"
 shot 9-next; echo "ok: the next channel plays"
 echo "streams while playing: $(streams)"
@@ -118,9 +120,7 @@ n=$(streams); echo "streams with the app left: $n"
 adb shell am start -W -n $ACT; sleep 4
 picture 0.05 0.12 0.95 0.30 || fail "the channel did not come back"
 shot 10-returned; echo "ok: left and back"
-adb shell input tap 540 430; sleep 1; w=$(find_text "Stop"); [ -n "$w" ] || { adb shell input tap 540 430; sleep 1; w=$(find_text "Stop"); }
-[ -n "$w" ] || fail "no Stop button"
-adb shell input tap $w; sleep 6
+press "Stop"; sleep 6
 [ "$(streams)" = 0 ] || fail "Stop left the stream open"
 shot 11-stopped; echo "ok: Stop"
 adb logcat -d > "$OUT/logcat.txt"
