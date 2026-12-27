@@ -33,6 +33,9 @@ data class PhonePlay(val open: Boolean = false, val playing: Boolean = false, va
                      val on: Boolean = false, val title: String = "", val sub: String = "", val live: Boolean = true, val audio: Boolean = false,
                      val askData: Boolean = false, val w: Int = 0, val h: Int = 0)
 
+/** Where playback is (views.js phoneTime), in ms: of the file for a movie ([kind] vod), else the clock's (live, catchup). */
+data class PhoneTime(val kind: String, val from: Long, val to: Long, val at: Long, val floor: Long, val now: Long, val seek: Boolean, val skip: Int, val behind: Int)
+
 /**
  * TiviBro itself on a phone, for the phone app's own screens (the phone app is then both the remote for a TV and a
  * player).  The TV page (app/) runs in a WebView behind the phone app's screen, never seen or touched, with the network
@@ -72,6 +75,12 @@ object PhoneEngine {
     private var away = false                  // the app is left and the sound goes on
     private val _play = MutableStateFlow(PhonePlay())
     val play: StateFlow<PhonePlay> = _play
+    private val _time = MutableStateFlow<PhoneTime?>(null)
+    /** Apart from [play], as it changes every second. */
+    val time: StateFlow<PhoneTime?> = _time
+    private val _captions = MutableStateFlow("")
+    /** The subtitle lines on screen now. */
+    val captions: StateFlow<String> = _captions
 
     /** The helper's { port, ctl, key } once it listens, else null.  Any thread. */
     fun helper(c: Context): JSONObject? = try {
@@ -144,7 +153,17 @@ object PhoneEngine {
     fun audio(on: Boolean) { audioOnly = on; if (!away) box?.video(!on); tell() }
 
     /** A button of TiviBro's remote, from the notification, the lock screen or headphones. */
-    fun press(key: String) { web?.evaluateJavascript("window.UI&&UI.press(" + JSONObject.quote(key) + ")", null) }
+    fun press(key: String) {
+        val k = JSONObject.quote(key)
+        web?.evaluateJavascript(if (key == "last") "window.Views&&Views.runAction('last','player')" else "window.UI&&UI.press($k)", null)
+        look(400)
+    }
+
+    /** Back or forward by seconds, to a place in [time], and back to live. */
+    fun skip(sec: Int) { web?.evaluateJavascript("window.Views&&Views.phoneSkip($sec)", null); look(300) }
+    fun seekTo(t: Long) { web?.evaluateJavascript("window.Views&&Views.phoneSeek($t)", null); look(300) }
+    fun live() { web?.evaluateJavascript("window.Views&&Views.phoneLive()", null); look(300) }
+    private fun look(ms: Long) { if (activity == null && !away) return; main.removeCallbacks(look); main.postDelayed(look, ms) }
 
     /** The words on the notification's buttons, in the phone app's language (PhoneLocal). */
     @Volatile var words: (String) -> String = { it }
@@ -270,7 +289,7 @@ object PhoneEngine {
         box?.stop(); box?.tilesStop(); box = null
         (stage?.parent as? ViewGroup)?.removeView(stage); stage = null
         web?.let { w -> (w.parent as? ViewGroup)?.let { h -> h.removeView(w); (h.parent as? ViewGroup)?.removeView(h) }; w.destroy() }
-        web = null; error = ""; about = JSONObject(); asking = false; held = null; _play.value = PhonePlay()
+        web = null; error = ""; about = JSONObject(); asking = false; held = null; _time.value = null; _captions.value = ""; _play.value = PhonePlay()
     }
 
     /** The picture put into [into], from wherever it was. */
@@ -308,7 +327,11 @@ object PhoneEngine {
         override fun run() {
             web?.evaluateJavascript("window.Phone&&Phone.brief?Phone.brief():''") { r ->
                 val t = try { JSONObject(org.json.JSONTokener(r ?: "").nextValue() as String) } catch (e: Exception) { null }
-                if (t != null) { about = t; error = t.optString("err"); if (asking && !t.optBoolean("on")) { asking = false; held = null }; tell() }
+                if (t != null) {
+                    about = t; error = t.optString("err")
+                    _time.value = t.optJSONObject("time")?.let { PhoneTime(it.optString("k"), it.optLong("from"), it.optLong("to"), it.optLong("at"), it.optLong("floor", it.optLong("from")), it.optLong("now"), it.optInt("seek") == 1, it.optInt("skip", 30), it.optInt("behind")) }
+                    box?.shape(t.optString("shape")); if (asking && !t.optBoolean("on")) { asking = false; held = null }; tell()
+                }
             }
             main.postDelayed(this, 1000)
         }
@@ -351,6 +374,8 @@ object PhoneEngine {
         @JavascriptInterface fun boxAudio(id: String) = ui { it.audio(id) }
         @JavascriptInterface fun boxText(id: String) = ui { it.text(id) }
         @JavascriptInterface fun boxSound(on: Boolean) = ui { it.sound(on) }
+        /** The subtitle lines on screen now (phone.js captions). */
+        @JavascriptInterface fun captions(t: String) { _captions.value = t }
         /** Where the picture is on the page: not used, the phone app places it. */
         @JavascriptInterface fun boxRect(x: Double, y: Double, w: Double, h: Double, pageWidth: Double) {}
         @JavascriptInterface fun boxCaps(): String = BoxPlayer.caps(app)

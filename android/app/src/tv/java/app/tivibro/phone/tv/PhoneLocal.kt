@@ -8,6 +8,7 @@ import android.widget.FrameLayout
 import app.tivibro.phone.local.LocalEngine
 import app.tivibro.phone.local.LocalHelper
 import app.tivibro.phone.local.LocalPlay
+import app.tivibro.phone.local.LocalTime
 import app.tivibro.phone.tr
 import app.tivibro.tv.HelperService
 import app.tivibro.tv.PhoneEngine
@@ -25,6 +26,12 @@ class PhoneLocal : LocalEngine {
     @Volatile private var app: android.content.Context? = null
     override val play: StateFlow<LocalPlay> = PhoneEngine.play.map { LocalPlay(it.open, it.playing, it.buffering, it.error, it.on, it.title, it.sub, it.live, it.audio, it.askData, it.w, it.h) }
         .stateIn(scope, SharingStarted.Eagerly, LocalPlay())
+    override val time: StateFlow<LocalTime?> = PhoneEngine.time.map { t -> t?.let { LocalTime(it.kind, it.from, it.to, it.at, it.floor, it.now, it.seek, it.skip, it.behind) } }
+        .stateIn(scope, SharingStarted.Eagerly, null)
+    override val captions: StateFlow<String> = PhoneEngine.captions
+    override fun skip(sec: Int) = PhoneEngine.skip(sec)
+    override fun seekTo(t: Long) = PhoneEngine.seekTo(t)
+    override fun live() = PhoneEngine.live()
     override fun start(a: Activity) { app = a.applicationContext; PhoneEngine.start(a) }
     override fun stop(a: Activity) = PhoneEngine.stop(a)
     override fun helper(): LocalHelper? = app?.let { PhoneEngine.helper(it) }?.let { j -> j.optInt("port").takeIf { it > 0 }?.let { LocalHelper(it, j.optString("ctl")) } }

@@ -1,9 +1,35 @@
 /* The player for TiviBro on this phone (local/Local.kt): the picture at the top of its screen with the tabs under it
    ([LocalPlayer]), and the same picture across the whole screen, turned sideways ([LocalFull]).  Tap the picture for its
-   buttons: play or pause, the channel before and after, the sound alone, full screen, and stop.  The buttons are the TV remote's own keys,
-   so TiviBro does what it does on a TV. */
+   controls ([Player]).  They are the TV's own: TiviBro does what it does there. */
 package app.tivibro.phone.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.automirrored.rounded.List
+import androidx.compose.material.icons.rounded.FastForward
+import androidx.compose.material.icons.rounded.FastRewind
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Subtitles
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.unit.sp
+import app.tivibro.phone.local.LocalTime
+import java.text.DateFormat
+import java.util.Date
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
@@ -22,7 +48,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import app.tivibro.phone.proto.TvDialog
+import app.tivibro.phone.proto.HereAsk
 import org.json.JSONObject
 import android.app.Activity
 import android.content.pm.ActivityInfo
@@ -99,7 +125,7 @@ fun LocalPlayer(model: AppModel, modifier: Modifier = Modifier) {
     val full by model.localFull.collectAsStateWithLifecycle()
     val pip by model.pip.collectAsStateWithLifecycle()
     if (!play.on && !play.open) return
-    Player(e, play, false, full || pip, { model.localFull(true) }, { e.stopPlay() }, modifier.fillMaxWidth().aspectRatio(16f / 9f))
+    Player(model, e, play, false, full || pip, { model.localFull(true) }, { e.stopPlay() }, modifier.fillMaxWidth().aspectRatio(16f / 9f))
 }
 
 /** The player over everything, sideways, without Android's own bars.  Back returns to the small one. */
@@ -120,7 +146,7 @@ fun LocalFull(model: AppModel) {
             bars?.show(WindowInsetsCompat.Type.systemBars())
         }
     }
-    Player(e, play, true, pip, { model.localFull(false) }, { model.localFull(false); e.stopPlay() }, Modifier.fillMaxSize())
+    Player(model, e, play, true, pip, { model.localFull(false) }, { model.localFull(false); e.stopPlay() }, Modifier.fillMaxSize())
 }
 
 /** Picture in picture: the picture and nothing else (Android puts its own buttons over it). */
@@ -153,7 +179,7 @@ fun LocalData() {
 /* What TiviBro asks (state.dialog): its own page is hidden here, so its PIN box, menus and Who's watching show as the
    app's own.  [onLeave]: Who's watching left without an answer, so This phone's screens are left too. */
 @Composable
-fun LocalDialog(q: TvDialog?, onAnswer: (Int, JSONObject) -> Unit, onLeave: () -> Unit) {
+fun LocalDialog(q: HereAsk?, onAnswer: (Int, JSONObject) -> Unit, onLeave: () -> Unit) {
     var done by remember { mutableIntStateOf(0) }          // answered: gone at once, not when TiviBro has said so
     if (q == null || q.id == done) return
     fun say(a: JSONObject) { done = q.id; onAnswer(q.id, a) }
@@ -189,36 +215,134 @@ fun LocalDialog(q: TvDialog?, onAnswer: (Int, JSONObject) -> Unit, onLeave: () -
         confirmButton = { TextButton(onClick = { back() }) { Text(tr("Cancel")) } })
 }
 
-/* The picture with its buttons over it, which go away by themselves after four seconds.  [elsewhere]: the picture is on
-   the full screen (or in picture in picture) now, so this one stays black. */
+/* The picture with its controls over it, which go away by themselves after four seconds: stop; back and forward, the
+   channel before and after, play or pause; the bar with where it is (moved where there is something to go back to);
+   and the sound alone, subtitles, the last channel, the channel list (full screen), More (the TV's quick buttons) and
+   full screen.  [elsewhere]: the picture is on the full screen (or in picture in picture) now, so this one stays black. */
 @Composable
-private fun Player(e: LocalEngine, play: LocalPlay, full: Boolean, elsewhere: Boolean, onFull: () -> Unit, onStop: () -> Unit, modifier: Modifier) {
+private fun Player(model: AppModel, e: LocalEngine, play: LocalPlay, full: Boolean, elsewhere: Boolean, onFull: () -> Unit, onStop: () -> Unit, modifier: Modifier) {
     var buttons by remember { mutableStateOf(true) }
-    var touched by remember { mutableStateOf(0) }
+    var touched by remember { mutableIntStateOf(0) }
+    var open by remember { mutableStateOf("") }          // "subs", "more" or "channels"
+    val time by e.time.collectAsStateWithLifecycle()
     LaunchedEffect(buttons, touched, play.playing) { if (buttons && play.playing) { delay(4000); buttons = false } }
-    fun key(k: String) { touched++; e.press(k) }
-    Box(modifier.background(Color.Black).clickable(remember { MutableInteractionSource() }, null, onClickLabel = null) { buttons = !buttons }) {
-        if (!elsewhere) AndroidView(factory = { FrameLayout(it) }, update = { e.show(it) }, onRelease = { e.hide(it) }, modifier = Modifier.fillMaxSize())
+    fun act(f: () -> Unit) { touched++; f() }
+    Box(modifier.background(Color.Black).clickable(remember { MutableInteractionSource() }, null, onClickLabel = null) { if (open == "channels") open = "" else buttons = !buttons }) {
+        if (!elsewhere) AndroidView(factory = { FrameLayout(it).apply { clipChildren = true } }, update = { e.show(it) }, onRelease = { e.hide(it) }, modifier = Modifier.fillMaxSize())
         // The sound alone: said where the picture was, whose last frame would look stuck.
         if (play.audio) Column(Modifier.fillMaxSize().background(Color.Black), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             if (!buttons) { Icon(Icons.Rounded.Headphones, null, tint = Color.White, modifier = Modifier.size(40.dp)); Text(tr("Audio only"), color = Color.White, modifier = Modifier.padding(top = 8.dp)) }
         }
-        if (play.error.isNotBlank() && !play.playing) Text(play.error, color = Color.White, textAlign = TextAlign.Center, maxLines = 5, overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.bodyMedium, modifier = Modifier.align(Alignment.BottomCenter).padding(24.dp, 12.dp))
+        if (!elsewhere && !play.audio) Captions(e, full, Modifier.align(Alignment.BottomCenter).padding(24.dp, if (buttons) 84.dp else 14.dp))
+        if (play.error.isNotBlank() && !play.playing) Text(play.error, color = Color.White, textAlign = TextAlign.Center, maxLines = if (buttons) 2 else 5, overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.bodyMedium, modifier = Modifier.align(if (buttons) Alignment.TopCenter else Alignment.BottomCenter).padding(24.dp, if (buttons) 44.dp else 12.dp))
         else if (play.buffering && !buttons) CircularProgressIndicator(Modifier.align(Alignment.Center).size(40.dp), color = Color.White, strokeWidth = 3.dp)
-        if (!buttons) return@Box
-        Box(Modifier.fillMaxSize().background(Color(0x66000000)))
-        Text(listOf(play.title, play.sub).filter { it.isNotBlank() }.joinToString("  ·  "), color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.align(Alignment.TopStart).padding(16.dp, 14.dp, 56.dp, 0.dp))
-        PlayerButton(Icons.Rounded.Close, tr("Stop"), 24.dp, Modifier.align(Alignment.TopEnd), onStop)
-        Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (play.live) PlayerButton(Icons.Rounded.SkipPrevious, tr("Channel down"), 36.dp) { key("chdown") }
-            if (play.buffering) Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(44.dp), color = Color.White, strokeWidth = 3.dp) }
-            else PlayerButton(if (play.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (play.playing) tr("Pause") else tr("Play"), 52.dp, Modifier.size(64.dp)) { key("playpause") }
-            if (play.live) PlayerButton(Icons.Rounded.SkipNext, tr("Channel up"), 36.dp) { key("chup") }
+        if (buttons) {
+            Box(Modifier.fillMaxSize().background(Color(0x80000000)))
+            Column(Modifier.align(Alignment.TopStart).padding(16.dp, 10.dp, 56.dp, 0.dp)) {
+                Text(play.title, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (play.sub.isNotBlank()) Text(play.sub, color = Color(0xCCFFFFFF), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            PlayerButton(Icons.Rounded.Close, tr("Stop"), 24.dp, Modifier.align(Alignment.TopEnd), onStop)
+            val t = time
+            Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(if (full) 28.dp else 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (t?.seek == true) PlayerButton(Icons.Rounded.FastRewind, tr("{n} s back", "n" to t.skip), 30.dp) { act { e.skip(-t.skip) } }
+                if (play.live) PlayerButton(Icons.Rounded.SkipPrevious, tr("Channel down"), 34.dp) { act { e.press("chdown") } }
+                if (play.buffering) Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(44.dp), color = Color.White, strokeWidth = 3.dp) }
+                else PlayerButton(if (play.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (play.playing) tr("Pause") else tr("Play"), 52.dp, Modifier.size(64.dp)) { act { e.press("playpause") } }
+                if (play.live) PlayerButton(Icons.Rounded.SkipNext, tr("Channel up"), 34.dp) { act { e.press("chup") } }
+                if (t?.seek == true) PlayerButton(Icons.Rounded.FastForward, tr("{n} s ahead", "n" to t.skip), 30.dp) { act { e.skip(t.skip) } }
+            }
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = if (full) 20.dp else 4.dp)) {
+                if (t != null) TimeBar(t, onMove = { touched++ }, onLive = { act { e.live() } }) { to -> act { e.seekTo(to) } }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    PlayerButton(if (play.audio) Icons.Rounded.Videocam else Icons.Rounded.Headphones, if (play.audio) tr("Show the picture") else tr("Audio only"), 24.dp) { act { e.audio(!play.audio) } }
+                    PlayerButton(Icons.Rounded.Subtitles, tr("Subtitles"), 24.dp) { open = "subs" }
+                    if (play.live) PlayerButton(Icons.Rounded.History, tr("Last channel"), 24.dp) { act { e.press("last") } }
+                    if (full && play.live) PlayerButton(Icons.AutoMirrored.Rounded.List, tr("Channels"), 24.dp) { open = "channels"; buttons = false }
+                    PlayerButton(Icons.Rounded.MoreHoriz, tr("More"), 24.dp) { open = "more" }
+                    Spacer(Modifier.weight(1f))
+                    PlayerButton(if (full) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen, if (full) tr("Leave full screen") else tr("Full screen"), 28.dp, onClick = onFull)
+                }
+            }
         }
-        PlayerButton(if (play.audio) Icons.Rounded.Videocam else Icons.Rounded.Headphones, if (play.audio) tr("Show the picture") else tr("Audio only"), 24.dp, Modifier.align(Alignment.BottomStart)) { touched++; e.audio(!play.audio) }
-        PlayerButton(if (full) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen, if (full) tr("Leave full screen") else tr("Full screen"), 28.dp, Modifier.align(Alignment.BottomEnd), onFull)
+        val id = model.tvs.collectAsStateWithLifecycle().value.firstOrNull { it.tv.local }?.tv?.id
+        if (id != null && open == "channels" && full) {
+            BackHandler { open = "" }
+            Box(Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(380.dp).background(Ink.copy(alpha = 0.94f)).clickable(remember { MutableInteractionSource() }, null) { }) {
+                val lineup by model.lineup.collectAsStateWithLifecycle()
+                val note by model.lineupNote.collectAsStateWithLifecycle()
+                val now by model.nowState.collectAsStateWithLifecycle()
+                LaunchedEffect(Unit) { model.loadLineup(id) }
+                Channels(lineup, note, now?.channelKey.orEmpty(), System.currentTimeMillis(), onPlay = { c -> open = ""; model.playOnTv(id, c.k, c.name) },
+                    onOpen = { model.loadLineup(id, true) }, onRetry = { model.loadLineup(id, true) }, onFav = { c, on -> model.favorite(id, c.k, on) }, onOptions = { })
+            }
+        } else if (id != null && (open == "subs" || open == "more")) PlayerSheets(model, id, open) { open = it }
+    }
+}
+
+/* The bar with where playback is: the programme or the movie, its times at the ends.  Moved with a finger where there is
+   something to go back to ([LocalTime.seek]); behind live, a button goes back to it. */
+@Composable
+private fun TimeBar(t: LocalTime, onMove: () -> Unit, onLive: () -> Unit, onSeek: (Long) -> Unit) {
+    var held by remember { mutableStateOf<Float?>(null) }
+    LaunchedEffect(t.at) { if (held != null) { delay(1500); held = null } }          // let go: the bar stays there until TiviBro is
+    val vod = t.kind == "vod"
+    val clock = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
+    fun say(ms: Long) = if (vod) (ms / 1000).let { s -> if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(s / 60, s % 60) } else clock.format(Date(ms))
+    val span = (t.to - t.from).coerceAtLeast(1)
+    val at = held ?: ((t.at - t.from).toFloat() / span).coerceIn(0f, 1f)
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(say(if (vod || held != null || t.kind == "catchup") t.from + (at * span).toLong() else t.from), color = Color.White, style = MaterialTheme.typography.labelMedium)
+        if (t.seek) Slider(at, { held = it; onMove() }, onValueChangeFinished = { held?.let { h ->
+            val to = t.from + (h * span).toLong()
+            onSeek(if (vod) to else to.coerceIn(minOf(t.floor, t.now), maxOf(t.floor, t.now)))
+        } }, colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Accent, inactiveTrackColor = Color(0x66FFFFFF)), modifier = Modifier.weight(1f).height(30.dp).padding(horizontal = 10.dp))
+        else LinearProgressIndicator(progress = { at }, color = Accent, trackColor = Color(0x66FFFFFF), modifier = Modifier.weight(1f).padding(horizontal = 10.dp))
+        if (t.behind > 0 || t.kind == "catchup") TextButton(onClick = onLive) { Text(tr("Back to live"), color = Color.White) }
+        else Text(say(t.to), color = Color.White, style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+/* The subtitle or caption lines on now: TiviBro draws them on its own page, which isn't seen here. */
+@Composable
+private fun Captions(e: LocalEngine, full: Boolean, modifier: Modifier) {
+    val text by e.captions.collectAsStateWithLifecycle()
+    if (text.isNotBlank()) Text(text, color = Color.White, textAlign = TextAlign.Center, fontSize = if (full) 20.sp else 14.sp, lineHeight = if (full) 26.sp else 18.sp,
+        modifier = modifier.background(Color(0x99000000)).padding(8.dp, 2.dp))
+}
+
+/* Subtitles, and More: the TV's quick buttons (QuickButtons.kt) for what plays, each opening its choices or acting at once. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PlayerSheets(model: AppModel, id: String, open: String, set: (String) -> Unit) {
+    val scope = rememberCoroutineScope()
+    val link = remember(id) { QuickLink(model, id) }
+    var sheet by remember { mutableStateOf<QuickItem?>(null) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch { model.say(runCatching { model.sendSubtitles(id, uri) }.getOrElse { it.message ?: tr("Couldn't send it.") }) }
+        set("")
+    }
+    if (open == "subs") { SubsSheet(model, id, onSendFile = { runCatching { pick.launch(arrayOf("*/*")) } }, onDismiss = { set("") }); return }
+    sheet?.let { q -> key(q.id) { QuickSheet(link, q, onOther = { o -> sheet = link.now?.items?.firstOrNull { it.id == o } ?: QuickItem(o, QuickPrefs.name(o), "", false) }, onDismiss = { sheet = null; set("") }) }; return }
+    LaunchedEffect(Unit) { while (true) { link.ask(); delay(4000) } }
+    ModalBottomSheet(onDismissRequest = { set("") }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Panel) {
+        val items = link.now?.items
+        if (items == null) Text(tr("Loading…"), color = Muted, modifier = Modifier.padding(20.dp, 8.dp, 20.dp, 32.dp))
+        else Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items.chunked(2).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { q -> QuickTileButton(q, Modifier.weight(1f)) {
+                        when {
+                            q.id == "subs" -> set("subs")
+                            q.id in QUICK_SHEETS || q.id == "rec" && q.on -> sheet = q
+                            else -> scope.launch { link.ask(JSONObject().put("id", q.id).put("run", true)); if (q.id == "info" || q.id == "versions") set("") }
+                        }
+                    } }
+                    if (row.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        }
     }
 }
 

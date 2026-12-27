@@ -623,6 +623,20 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   ok('…and the question is gone', !(await dlg((x) => !x)));
   ok('…an answer to one that is gone is refused', (await ask('dialog', { id: w5.id, pin: '2468' }, { seal: true })).ok === false);
   const br = await p2.evaluate(() => { const c = Library.channels(Library.ALL)[0]; Views.startChannel(c, true); const a = JSON.parse(Phone.brief()); Views.stopAll(); return { a, b: JSON.parse(Phone.brief()), n: Library.name(c) }; });
+  const tm = await p2.evaluate(async () => {
+    const c = Library.channels(Library.ALL).find((x) => { const n = Epg.peek(x); return n && n.now; }) || Library.channels(Library.ALL)[0];
+    Views.startChannel(c, true); await new Promise((r) => setTimeout(r, 1500));
+    const live = JSON.parse(Phone.brief()).time;
+    Views.playVod({ id: 'x1', title: 'A movie' }, 'http://127.0.0.1:8077/movie/demo/demo/1.mp4', 0);
+    const say = []; const was = Player.seekTo; const dur = Object.getOwnPropertyDescriptor(Player, 'duration');
+    Player.seekTo = (t) => say.push(t); Object.defineProperty(Player, 'duration', { configurable: true, get: () => 600 });
+    const vod = Views.phoneTime(); Views.phoneSeek(120000); Views.phoneSkip(30); await new Promise((r) => setTimeout(r, 900));
+    Player.seekTo = was; Object.defineProperty(Player, 'duration', dur); Views.stopAll();
+    const shown = []; Platform.captions = (t) => shown.push(t);
+    return { live, vod, say };
+  });
+  ok('where playback is, for its bar: a channel\'s programme', !tm.live || (tm.live.k === 'live' && tm.live.from < Date.now() && tm.live.to > Date.now()), JSON.stringify(tm.live));
+  ok('…a movie, moved to a place and on by the skip', tm.vod && tm.vod.k === 'vod' && tm.vod.to === 600000 && tm.vod.seek === 1 && tm.say[0] === 120 && tm.say.length === 2, JSON.stringify(tm));
   ok('what is on, for the phone\'s player and its notification', br.a.on && br.a.live && br.a.t === br.n && !br.b.on, JSON.stringify(br));
   await p2.evaluate(() => { Profiles.switchTo('', () => {}); Platform.phone = false; Store.settings.profiles = []; Store.saveSettings(); });
   // Typed in on the phone with its type picked (the phone's Add a playlist form).

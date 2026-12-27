@@ -167,8 +167,11 @@ var Platform = (function () {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', seeVideos); else seeVideos();
   }
 
+  // The subtitle lines on screen, to a phone's own player (phone.js captions).  null anywhere else.
+  var captions = A && A.captions ? function (t) { try { A.captions(String(t || '')); } catch (e) {} } : null;
+
   return {
-    android: !!A, phone: phone, updates: updates, launchUri: launchUri, reminders: reminders, keepAwake: keepAwake, wakeScreen: wakeScreen, box: box,
+    android: !!A, phone: phone, captions: captions, updates: updates, launchUri: launchUri, reminders: reminders, keepAwake: keepAwake, wakeScreen: wakeScreen, box: box,
     webos: typeof PalmServiceBridge !== 'undefined',
     device: device, name: name, exit: exit, updatedAt: updatedAt, permAskedAt: permAskedAt, overlay: overlay, askOverlay: askOverlay, setBootOpen: setBootOpen, setWakeOpen: setWakeOpen, keyboard: keyboard, canListen: canListen, listen: listen, onVoice: onVoice, heard: heard,
     pip: pip, external: external, home: home, pickFile: pickFile, storage: storage, remotes: remotes, listen: listen, listening: listening, ytApps: ytApps, ytOpen: ytOpen

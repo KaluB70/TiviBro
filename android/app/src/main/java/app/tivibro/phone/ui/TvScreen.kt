@@ -564,7 +564,7 @@ private fun TypeDialog(onDismiss: () -> Unit, onSend: (String) -> Unit) {
 /* ---------- Play on TV ---------- */
 
 @Composable
-private fun Channels(lineup: Lineup?, note: String, playing: String, now: Long, onPlay: (Chan) -> Unit, onOpen: () -> Unit, onRetry: () -> Unit, onFav: (Chan, Boolean) -> Unit, onOptions: (Chan) -> Unit) {
+internal fun Channels(lineup: Lineup?, note: String, playing: String, now: Long, onPlay: (Chan) -> Unit, onOpen: () -> Unit, onRetry: () -> Unit, onFav: (Chan, Boolean) -> Unit, onOptions: (Chan) -> Unit) {
     if (lineup == null) { LineupWaiting(note, onOpen, onRetry); return }
     var q by rememberSaveable { mutableStateOf("") }
     var group by rememberSaveable { mutableStateOf("") }

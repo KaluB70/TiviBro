@@ -1015,16 +1015,30 @@ var Phone = (function () {
   }
 
   /* What is on, in short, for the phone's player and its notification (android/tv PhoneEngine), as JSON: { on, live, t
-     (the channel or title), s (what is on it), err (the message over the picture when it doesn't play) }. */
+     (the channel or title), s (what is on it), err (the message over the picture when it doesn't play), time (views.js
+     phoneTime), shape (the aspect chosen) }. */
   function brief() {
     var c = Views.playing, v = Views.vod, o = { on: false, live: true, t: '', s: '', err: '' }, e = document.getElementById('vidError');
     try {
       if (Views.mode === 'vod' && v && v.meta) { o.on = true; o.live = false; o.t = String(v.meta.title || ''); }
       else if (c) { var n = Epg.peek(c); o.on = true; o.live = Views.mode === 'live'; o.t = String(Library.name(c)); if (n && n.now) o.s = String(n.now.t || ''); }
       if (e && !e.classList.contains('hidden')) o.err = String(e.innerText || '');
+      if (o.on) { o.time = Views.phoneTime(); o.shape = Views.aspect(); }
     } catch (x) {}
     return JSON.stringify(o);
   }
+  /* The subtitles and captions on screen now, sent to the phone app when they change (Platform.captions): they are drawn
+     on this page (subs.js, player.js ccDraw), which a phone doesn't show. */
+  var capLast = '';
+  function captions() {
+    var out = [], up = function (el) { return el && el.style.display !== 'none' && el.textContent; };
+    var s = document.querySelector('.subs-captions'), c = document.querySelector('.cc');
+    if (up(s)) out.push(String(s.innerText || s.textContent));
+    if (up(c)) [].slice.call(c.children).sort(function (a, b) { return parseFloat(a.style.top) - parseFloat(b.style.top); }).forEach(function (l) { out.push(l.textContent); });
+    var t = out.join('\n').trim();
+    if (t !== capLast) { capLast = t; Platform.captions(t); }
+  }
+  if (typeof Platform !== 'undefined' && Platform.phone && Platform.captions) setInterval(captions, 200);
 
   return {
     brief: brief, start: start, refresh: refresh, setupMode: setupMode, sendLineup: function () { lineupAt = 0; sendLineup(); }, launched: launched, turn: turn, rename: rename, forget: forget, showPair: showPair, ago: ago,
