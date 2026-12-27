@@ -2593,5 +2593,6 @@ I18n.add('es', {
   "Watch on this phone": "Ver en este teléfono",
   "Full screen": "Pantalla completa",
   "Leave full screen": "Salir de pantalla completa",
-  "TiviBro didn't start on this phone.  Close the app and open it again.": "TiviBro no se inició en este teléfono.  Cierra la app y vuelve a abrirla."
+  "TiviBro didn't start on this phone.  Close the app and open it again.": "TiviBro no se inició en este teléfono.  Cierra la app y vuelve a abrirla.",
+  "Ready": "Listo"
 });

@@ -2587,5 +2587,6 @@ I18n.add('tr', {
   "Watch on this phone": "Bu telefonda izle",
   "Full screen": "Tam ekran",
   "Leave full screen": "Tam ekrandan çık",
-  "TiviBro didn't start on this phone.  Close the app and open it again.": "TiviBro bu telefonda başlamadı.  Uygulamayı kapatıp yeniden aç."
+  "TiviBro didn't start on this phone.  Close the app and open it again.": "TiviBro bu telefonda başlamadı.  Uygulamayı kapatıp yeniden aç.",
+  "Ready": "Hazır"
 });

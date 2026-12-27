@@ -2587,5 +2587,6 @@ I18n.add('nl', {
   "Watch on this phone": "Kijken op deze telefoon",
   "Full screen": "Volledig scherm",
   "Leave full screen": "Volledig scherm verlaten",
-  "TiviBro didn't start on this phone.  Close the app and open it again.": "TiviBro is niet gestart op deze telefoon.  Sluit de app en open hem opnieuw."
+  "TiviBro didn't start on this phone.  Close the app and open it again.": "TiviBro is niet gestart op deze telefoon.  Sluit de app en open hem opnieuw.",
+  "Ready": "Klaar"
 });

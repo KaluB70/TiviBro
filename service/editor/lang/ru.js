@@ -2593,5 +2593,6 @@ I18n.add('ru', {
   "Watch on this phone": "Смотреть на этом телефоне",
   "Full screen": "Во весь экран",
   "Leave full screen": "Выйти из полноэкранного режима",
-  "TiviBro didn't start on this phone.  Close the app and open it again.": "TiviBro не запустился на этом телефоне.  Закройте приложение и откройте его снова."
+  "TiviBro didn't start on this phone.  Close the app and open it again.": "TiviBro не запустился на этом телефоне.  Закройте приложение и откройте его снова.",
+  "Ready": "Готово"
 });

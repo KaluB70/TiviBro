@@ -11,13 +11,21 @@ fail() { echo "FAIL $1"; shot fail; adb logcat -d > "$OUT/logcat.txt"; grep -E "
 # The centre of the first element with this text or description, or nothing.
 find_text() {
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1
+  # TiviBro's own page runs hidden behind the app (PhoneEngine): what is in a WebView isn't on the screen.
   python3 - "$1" "$OUT/ui.xml" <<'PY'
 import re,sys
-t,f=sys.argv[1],open(sys.argv[2]).read()
-m=None
+import xml.etree.ElementTree as E
+def nodes(n):
+    if n.get('class')=='android.webkit.WebView': return
+    yield n
+    for c in n: yield from nodes(c)
+try: l=list(nodes(E.parse(sys.argv[2]).getroot()))
+except Exception: sys.exit()
+open(sys.argv[2]+'.txt','w').write('\n'.join(n.get('text') for n in l if n.get('text')))
 for a in ('text','content-desc'):
-    m=m or re.search(a+r'="'+re.escape(t)+r'"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',f)
-print('' if not m else '%d %d'%((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2))
+    for n in l:
+        if n.get(a)==sys.argv[1]:
+            b=list(map(int,re.findall(r'\d+',n.get('bounds')))); print((b[0]+b[2])//2,(b[1]+b[3])//2); sys.exit()
 PY
 }
 # Waits up to $2 seconds (30) for the text $1.
@@ -59,9 +67,10 @@ tap "Watch on this phone"
 await "Set up This phone" 150 || fail "TiviBro did not start on the phone"
 shot 2-setup; echo "ok: started, paired with itself, asks for a playlist"
 # Only this phone may reach it: port 47810 (BAC2) on 127.0.0.1 (0100007F).
-adb shell cat /proc/net/tcp /proc/net/tcp6 | grep -i ":BAC2 " | grep " 0A " | tee /tmp/ports.txt
+adb shell cat /proc/net/tcp /proc/net/tcp6 | grep -iE ":(BAC2|2253) " | grep " 0A " | tee /tmp/ports.txt
 grep -qi "0100007F:BAC2" /tmp/ports.txt || fail "the helper is not listening on 127.0.0.1"
-[ "$(wc -l < /tmp/ports.txt)" = 1 ] || fail "the helper listens on the network too"
+# (2253 is the web editor's 8787.)
+! grep -vqi " 0100007F:" /tmp/ports.txt || fail "the helper listens on the network too"
 echo "ok: only this phone reaches it"
 adb shell am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'http://10.0.2.2:8077/get.php?username=demo&password=demo&type=m3u_plus'" -n $ACT
 tap "Add to the TV"
@@ -73,7 +82,7 @@ shot 4-home
 tap "Channels"
 sleep 8; shot 5-channels
 find_text x >/dev/null
-CH=$(grep -oE 'text="[^"]*(Nova News|Metro Report|Global Desk|Capitol Wire)[^"]*"' "$OUT/ui.xml" | head -1 | sed 's/^text="//;s/"$//')
+CH=$(grep -E "Nova News|Metro Report|Global Desk|Capitol Wire" "$OUT/ui.xml.txt" | head -1)
 [ -n "$CH" ] || fail "no channels on the list"
 echo "playing $CH"; tap "$CH"
 picture 0.05 0.12 0.95 0.30 || fail "no moving picture"

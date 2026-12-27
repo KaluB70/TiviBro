@@ -2593,5 +2593,6 @@ I18n.add('pt-BR', {
   "Watch on this phone": "Assistir neste celular",
   "Full screen": "Tela cheia",
   "Leave full screen": "Sair da tela cheia",
-  "TiviBro didn't start on this phone.  Close the app and open it again.": "O TiviBro não iniciou neste celular.  Feche o app e abra de novo."
+  "TiviBro didn't start on this phone.  Close the app and open it again.": "O TiviBro não iniciou neste celular.  Feche o app e abra de novo.",
+  "Ready": "Pronto"
 });
