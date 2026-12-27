@@ -49,9 +49,12 @@ import org.json.JSONObject
  * The picture is a SurfaceView behind the WebView, placed where the page's video element is ([rect]); the WebView is
  * transparent while it plays.  Everything here runs on the main thread (the bridge posts to it); [snapshot] is the
  * one thing read from the bridge's own thread.
+ *
+ * On a phone ([phone], PhoneEngine) the page is hidden, so the picture fills [root] at its own shape wherever the phone
+ * app shows that, instead of following the page; [activity] is null, and [told] is called when the state changes.
  */
 @OptIn(UnstableApi::class)
-class BoxPlayer(private val activity: android.app.Activity, private val root: FrameLayout, private val web: WebView) {
+class BoxPlayer(private val activity: android.app.Activity?, private val root: FrameLayout, private val web: WebView, private val phone: Boolean = false, private val told: () -> Unit = {}) {
     companion object {
         /** Multiview's other boxes as video at once (the box with sound is the main player): three makes four boxes, and
          *  one more for the moment a swap keeps the old box moving while the new one starts. */
@@ -133,7 +136,7 @@ class BoxPlayer(private val activity: android.app.Activity, private val root: Fr
            matchRate is the older form of rate 'play'. */
         val box = o.optJSONObject("box") ?: JSONObject()
         val rateMode = box.optString("rate", if (o.optBoolean("matchRate")) "play" else "off")
-        matchRate = rateMode != "off"; keepMode = rateMode == "stay"
+        matchRate = rateMode != "off" && activity != null; keepMode = rateMode == "stay"
         rateWait = box.optInt("wait", 0).coerceIn(0, 10)
         val syncUs = box.optLong("sync", 0L).coerceIn(-5000L, 5000L) * 1000L
         /* Surround the box decodes itself (AAC 7.1 from a Plex movie, Opus, FLAC) as stereo: played as 8 channels of
@@ -197,6 +200,11 @@ class BoxPlayer(private val activity: android.app.Activity, private val root: Fr
             androidx.media3.common.Format.Builder().setSampleMimeType(MimeTypes.APPLICATION_CEA608).setAccessibilityChannel(1).build()))
         val p = ExoPlayer.Builder(ctx, renderers).setMediaSourceFactory(DefaultMediaSourceFactory(http, extractors)).setLoadControl(load).setTrackSelector(selector).build()
         p.addListener(listener)
+        // A phone: other apps' sound pauses this one (a call, music), and pulling out the headphones does too.
+        if (phone) {
+            p.setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
+            p.setHandleAudioBecomingNoisy(true)
+        }
         val sv = SurfaceView(ctx)
         root.addView(sv, 0, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         p.setVideoSurfaceView(sv)
@@ -263,6 +271,7 @@ class BoxPlayer(private val activity: android.app.Activity, private val root: Fr
         if (tiles.isEmpty()) web.setBackgroundColor(Color.BLACK)
         snapshot = "{\"state\":\"idle\"}"
         cues = emptyList()
+        told()
     }
 
     /* The picture where the page's video element is: its rectangle in the page's CSS pixels, and the page's width
@@ -289,11 +298,28 @@ class BoxPlayer(private val activity: android.app.Activity, private val root: Fr
     private var area: IntArray? = null
     private fun fit() {
         val sv = surface ?: return
+        if (phone) return fill(sv)
         val a = area ?: return
         val lp = FrameLayout.LayoutParams(a[2].coerceAtLeast(1), a[3].coerceAtLeast(1))
         lp.leftMargin = a[0]; lp.topMargin = a[1]
         sv.layoutParams = lp
     }
+
+    /* A phone's picture: as large as fits in [root], in the middle, at the video's shape. */
+    private fun fill(sv: SurfaceView) {
+        val v = player?.videoSize ?: return
+        val w = root.width; val h = root.height
+        if (w <= 0 || h <= 0 || v.width <= 0 || v.height <= 0) return
+        val shape = v.width * v.pixelWidthHeightRatio / v.height
+        val wide = w.toFloat() / h > shape
+        val pw = if (wide) Math.round(h * shape) else w
+        val ph = if (wide) h else Math.round(w / shape)
+        val was = sv.layoutParams
+        if (was != null && was.width == pw && was.height == ph) return
+        sv.layoutParams = FrameLayout.LayoutParams(pw, ph, android.view.Gravity.CENTER)
+    }
+    /** The phone's picture placed again: its place on the screen changed size. */
+    fun resized() { surface?.let { if (phone) fill(it) } }
 
     /* An audio track by its id from the snapshot ("<group>:<track>"), chosen over the player's own choice. */
     fun audio(id: String) {
@@ -452,6 +478,7 @@ class BoxPlayer(private val activity: android.app.Activity, private val root: Fr
         val p = player ?: return
         val fps = p.videoFormat?.frameRate ?: return
         if (fps <= 0f || android.os.Build.VERSION.SDK_INT < 23) return
+        val activity = activity ?: return
         val display = activity.windowManager.defaultDisplay
         val now = display.mode
         val fits = display.supportedModes.filter { it.physicalWidth == now.physicalWidth && it.physicalHeight == now.physicalHeight }
@@ -469,7 +496,7 @@ class BoxPlayer(private val activity: android.app.Activity, private val root: Fr
 
     // The display mode as it was before the video, once it stops.
     private fun restoreMode() {
-        if (modeBefore < 0 || android.os.Build.VERSION.SDK_INT < 23) return
+        if (modeBefore < 0 || activity == null || android.os.Build.VERSION.SDK_INT < 23) return
         val a = activity.window.attributes; a.preferredDisplayModeId = 0; activity.window.attributes = a
         modeBefore = -1
     }
@@ -508,6 +535,7 @@ class BoxPlayer(private val activity: android.app.Activity, private val root: Fr
             .put("w", Math.round(p.videoSize.width * p.videoSize.pixelWidthHeightRatio)).put("h", p.videoSize.height).put("rate", p.playbackParameters.speed.toDouble())
             .put("win", if (dur == C.TIME_UNSET || dur <= 0) 0.0 else dur / 1000.0)
             .put("audio", audio).put("text", text).put(if (textPick.isEmpty()) "cc" else "sub", ccJson()).put("ccTrack", ccPicked).put("err", error).put("errCode", errorCode).toString()
+        told()
         main.postDelayed(ticker, 200)
     }
 }

@@ -2582,5 +2582,10 @@ I18n.add('hr', {
   "Couldn't pair with the TV": "Uparivanje s TV-om nije uspjelo",
   "That game isn't on the TV's Sports any more.  Pull to refresh.": "Ta utakmica više nije u Sportu na TV-u.  Povucite za osvježavanje.",
   "Unknown My media request": "Nepoznat zahtjev za Moje medije",
-  "To open TiviBro from the phone, allow Display over other apps for TiviBro in the box's settings.": "Za otvaranje TiviBra s telefona dopusti „Prikaz preko drugih aplikacija” za TiviBro u postavkama uređaja."
+  "To open TiviBro from the phone, allow Display over other apps for TiviBro in the box's settings.": "Za otvaranje TiviBra s telefona dopusti „Prikaz preko drugih aplikacija” za TiviBro u postavkama uređaja.",
+  "This phone": "Ovaj telefon",
+  "Watch on this phone": "Gledaj na ovom telefonu",
+  "Full screen": "Cijeli zaslon",
+  "Leave full screen": "Izađi iz cijelog zaslona",
+  "TiviBro didn't start on this phone.  Close the app and open it again.": "TiviBro se nije pokrenuo na ovom telefonu.  Zatvori aplikaciju i ponovno je otvori."
 });

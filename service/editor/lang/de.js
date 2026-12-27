@@ -2582,5 +2582,11 @@ I18n.add('de', {
   "Couldn't pair with the TV": "Kopplung mit dem TV fehlgeschlagen",
   "That game isn't on the TV's Sports any more.  Pull to refresh.": "Dieses Spiel ist nicht mehr unter Sport auf dem TV.  Zum Aktualisieren nach unten ziehen.",
   "Unknown My media request": "Unbekannte Anfrage an Meine Medien",
-  "To open TiviBro from the phone, allow Display over other apps for TiviBro in the box's settings.": "Um TiviBro vom Handy aus zu öffnen, erlaube in den Einstellungen der Box „Über anderen Apps einblenden“ für TiviBro."
+  "To open TiviBro from the phone, allow Display over other apps for TiviBro in the box's settings.": "Um TiviBro vom Handy aus zu öffnen, erlaube in den Einstellungen der Box „Über anderen Apps einblenden“ für TiviBro.",
+  "Ready": "Bereit",
+  "This phone": "Dieses Handy",
+  "Watch on this phone": "Auf diesem Handy ansehen",
+  "Full screen": "Vollbild",
+  "Leave full screen": "Vollbild verlassen",
+  "TiviBro didn't start on this phone.  Close the app and open it again.": "TiviBro ist auf diesem Handy nicht gestartet.  Schließe die App und öffne sie erneut."
 });

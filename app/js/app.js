@@ -333,14 +333,14 @@ var App = (function () {
           if (editing) dropOther(test.id);
           else U.toast('"' + (test.name || 'Playlist') + '" added.  Its channels are under its own name in the group list.', 6000);
           // A new playlist: its own set-up tour, for its channels (as for the first one).
-          if (addOther(test, data) && !editing) setTimeout(function () { if (!Tour.isOpen) Tour.open({ first: true, from: 'settings', pl: test.id }); }, 400);
+          if (addOther(test, data) && !editing && !(typeof Platform !== 'undefined' && Platform.phone)) setTimeout(function () { if (!Tour.isOpen) Tour.open({ first: true, from: 'settings', pl: test.id }); }, 400);
           return;
         }
         if (Store.settings.active !== test.id) Store.usePlaylist(test.id);
         Settings.reset();
         start(data, false);
         // A new playlist: the set-up tour (countries, names, East or West, city, logos, look).
-        if (!editing) Tour.open({ first: true });
+        if (!editing && !(typeof Platform !== 'undefined' && Platform.phone)) Tour.open({ first: true });
       }).catch(function (e) {
         msg.className = 'msg err';
         msg.textContent = I18n.t('{x}   Press Test connection for details.', { x: I18n.t(e.message || String(e)) });
@@ -463,6 +463,7 @@ var App = (function () {
       if (typeof SportsLive !== 'undefined') SportsLive.start();
     });
     if (!later) resumeLast(lean);
+    if (tourNext && typeof Platform !== 'undefined' && Platform.phone) tourNext = false;
     if (tourNext) { tourNext = false; setTimeout(function () { if (!Tour.isOpen) Tour.open({ first: true }); }, 400); }
   }
 
@@ -568,6 +569,7 @@ var App = (function () {
   }
   function resumeLast(lean) {
     // Profiles (profiles.js): Who's watching first (askWho), then that profile's own last channel.
+    if (typeof Platform !== 'undefined' && Platform.phone) return;      // a phone plays what is picked on it, nothing by itself
     if (whoWaits) { whoWaits.push(function () { resumeLast(lean); }); return; }
     if (!lean || !lean.play) return Views.resume();
     if (!Store.edits.last || !Store.settings.resumeLast) return;
@@ -1041,6 +1043,7 @@ var App = (function () {
   /* After a crash: a question, not a toast that is easy to miss.  The report it opens carries the
      log of the session that closed (Log.unclean says what it was doing). */
   function offerReport(gone, crash) {
+    if (typeof Platform !== 'undefined' && Platform.phone) return;      // nobody sees the question
     if (UI.modalOpen) return setTimeout(function () { offerReport(gone, crash); }, 5000);
     var what = gone ? 'TiviBro closed unexpectedly last time' + (gone.recent > 1 ? ' (' + gone.recent + ' times in the last hour)' : '') : 'TiviBro hit an error last time';
     var sub = gone ? gone.text : crash.m;
@@ -1059,6 +1062,7 @@ var App = (function () {
      compared an alpha with a finished app, and reports came without logs).  Not over another question or setup;
      never again once seen ("tivibro.alphaNote"). */
   function alphaNote() {
+    if (typeof Platform !== 'undefined' && Platform.phone) return;
     if (typeof Platform !== 'undefined' && Platform.android) return boxNote();
     if (!/alpha/i.test(String(window.TIVIBRO_VERSION || ''))) return;
     try { if (localStorage.getItem('tivibro.alphaNote')) return; } catch (e) { return; }

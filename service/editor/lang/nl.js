@@ -2582,5 +2582,10 @@ I18n.add('nl', {
   "Couldn't pair with the TV": "Koppelen met de tv is niet gelukt",
   "That game isn't on the TV's Sports any more.  Pull to refresh.": "Die wedstrijd staat niet meer bij Sport op de tv.  Trek omlaag om te vernieuwen.",
   "Unknown My media request": "Onbekend verzoek voor Mijn media",
-  "To open TiviBro from the phone, allow Display over other apps for TiviBro in the box's settings.": "Sta 'Weergeven over andere apps' toe voor TiviBro in de instellingen van de box om TiviBro vanaf de telefoon te openen."
+  "To open TiviBro from the phone, allow Display over other apps for TiviBro in the box's settings.": "Sta 'Weergeven over andere apps' toe voor TiviBro in de instellingen van de box om TiviBro vanaf de telefoon te openen.",
+  "This phone": "Deze telefoon",
+  "Watch on this phone": "Kijken op deze telefoon",
+  "Full screen": "Volledig scherm",
+  "Leave full screen": "Volledig scherm verlaten",
+  "TiviBro didn't start on this phone.  Close the app and open it again.": "TiviBro is niet gestart op deze telefoon.  Sluit de app en open hem opnieuw."
 });
