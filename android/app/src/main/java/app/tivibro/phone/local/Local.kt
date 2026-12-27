@@ -15,11 +15,21 @@ data class LocalPlay(val open: Boolean = false, val playing: Boolean = false, va
                      val on: Boolean = false, val title: String = "", val sub: String = "", val live: Boolean = true, val audio: Boolean = false,
                      val askData: Boolean = false, val w: Int = 0, val h: Int = 0)
 
+/** Where playback is, in ms: of the file for a movie ([kind] vod), else the clock's (live, catchup).  [floor]: how far back
+ *  it goes; [seek]: it can be moved; [skip]: the skip buttons' seconds; [behind]: seconds behind live. */
+data class LocalTime(val kind: String, val from: Long, val to: Long, val at: Long, val floor: Long, val now: Long, val seek: Boolean, val skip: Int, val behind: Int)
+
 /** Where the helper on this phone listens for its own TiviBro, and the key for its control routes. */
 data class LocalHelper(val port: Int, val ctl: String)
 
 interface LocalEngine {
     val play: StateFlow<LocalPlay>
+    val time: StateFlow<LocalTime?>
+    /** The subtitle lines on screen now. */
+    val captions: StateFlow<String>
+    fun skip(sec: Int)
+    fun seekTo(t: Long)
+    fun live()
     /** TiviBro runs behind this activity's screen from now until [stop].  Safe to call again. */
     fun start(a: Activity)
     fun stop(a: Activity)

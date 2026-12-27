@@ -308,15 +308,34 @@ class BoxPlayer(private val activity: android.app.Activity?, private val root: F
         sv.layoutParams = lp
     }
 
-    /* A phone's picture: as large as fits in [root], in the middle, at the video's shape. */
+    // The aspect chosen (Options > Aspect), by the page's names for them.
+    private var shape = "contain"
+    fun shape(mode: String) { val m = mode.ifEmpty { "contain" }; if (m == shape) return; shape = m; surface?.let { if (phone) fill(it) } }
+    /* The picture's size in a [w] by [h] space for the aspect chosen, [a] its own shape: the page's own rules
+       (player.js aspectFit), which work on its hidden page's size.  Larger than the space: cut at its edges. */
+    private fun sized(w: Float, h: Float, a: Float): Pair<Float, Float> {
+        fun fit(r: Float) = if (r > w / h) w to w / r else h * r to h
+        val own = shape.substringAfter(':').toFloatOrNull()
+        return when {
+            shape == "fill" -> w to h
+            shape == "cover" -> if (a > w / h) h * a to h else w to w / a
+            shape == "4:3" -> fit(4f / 3)
+            shape == "14:9" -> fit(14f / 9)
+            shape == "16:9" -> fit(16f / 9)
+            shape == "21:9" || shape.startsWith("film:") -> { val band = maxOf(if (shape == "21:9") 2.35f else own ?: 2.35f, a); val fw = if (band >= w / h) band * h else w; fw to fw / a }
+            shape.startsWith("wide:") -> h * a * (own ?: 1f) to h
+            shape == "stretch43" -> { val r = minOf(4f / 3, a); val f = fit(16f / 9); f.first * a / r to f.second }
+            else -> fit(a)
+        }
+    }
+
+    /* A phone's picture: in the middle of [root], at the video's shape or the one chosen. */
     private fun fill(sv: SurfaceView) {
         val v = player?.videoSize ?: return
         val w = root.width; val h = root.height
         if (w <= 0 || h <= 0 || v.width <= 0 || v.height <= 0) return
-        val shape = v.width * v.pixelWidthHeightRatio / v.height
-        val wide = w.toFloat() / h > shape
-        val pw = if (wide) Math.round(h * shape) else w
-        val ph = if (wide) h else Math.round(w / shape)
+        val (fw, fh) = sized(w.toFloat(), h.toFloat(), v.width * v.pixelWidthHeightRatio / v.height)
+        val pw = Math.round(fw); val ph = Math.round(fh)
         val was = sv.layoutParams
         if (was != null && was.width == pw && was.height == ph) return
         sv.layoutParams = FrameLayout.LayoutParams(pw, ph, android.view.Gravity.CENTER)

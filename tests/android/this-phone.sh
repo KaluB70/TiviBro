@@ -65,9 +65,10 @@ picture() { for i in $(seq 1 15); do moving "$@" && return 0; sleep 2; done; ret
 # about as long, so: where it is first, then, once they are gone, a tap on the picture and one on the button at once.
 press() {
   local i w=""
-  for i in 1 2 3 4; do w=$(find_text "$1"); [ -n "$w" ] && break; adb shell input tap 540 430; sleep 1; done
+  local at=${2:-540 430}         # a part of the picture with no button on it
+  for i in 1 2 3 4; do w=$(find_text "$1"); [ -n "$w" ] && break; adb shell input tap $at; sleep 1; done
   [ -n "$w" ] || fail "no $1 button"
-  sleep 6; adb shell "input tap 540 430; sleep 0.5; input tap $w"
+  sleep 6; adb shell "input tap $at; sleep 0.5; input tap $w"
 }
 
 sleep 20
@@ -111,6 +112,13 @@ picture 0.2 0.2 0.8 0.8 || fail "no picture on the full screen"
 shot 7-full
 python3 -c "from PIL import Image;import sys;w,h=Image.open('$OUT/7-full.png').size;sys.exit(0 if w>h else 1)" || fail "full screen did not turn sideways"
 echo "ok: full screen"
+adb shell input tap 1200 150; sleep 1; shot 7-controls
+press "Channels" "1200 150"; sleep 4; shot 7-list
+[ -n "$(find_text "Channel or programme")" ] || fail "no channel list over the full screen"
+adb shell input keyevent KEYCODE_BACK; sleep 2
+press "More" "1200 150"; await "Sleep timer" 20 || fail "no quick buttons in the player"
+shot 7-more; adb shell input keyevent KEYCODE_BACK; sleep 2
+echo "ok: the player's controls"
 adb shell input keyevent KEYCODE_BACK; sleep 4
 picture 0.05 0.12 0.95 0.30 || fail "no picture after full screen"
 shot 8-back

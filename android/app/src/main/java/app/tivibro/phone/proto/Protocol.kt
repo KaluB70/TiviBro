@@ -464,7 +464,7 @@ data class NowState(
     /** How many recordings are recording right now (a red dot on the Recordings shortcut). */
     val recNow: Int = 0,
     /** TiviBro on this phone: the question it asks (its own page is hidden), or null. */
-    val dialog: TvDialog? = null,
+    val dialog: HereAsk? = null,
 ) {
     companion object {
         fun from(j: JSONObject): NowState {
@@ -494,7 +494,7 @@ data class NowState(
                 lineupRev = j.optInt("lineupRev"),
                 rec = s?.optJSONObject("rec")?.optBoolean("on"), recNow = s?.optJSONObject("rec")?.optInt("now") ?: 0,
                 inputs = s?.optJSONArray("inputs")?.let { a -> (0 until a.length()).mapNotNull { TvInput.from(a.optJSONObject(it)) } }.orEmpty(),
-                dialog = TvDialog.from(s?.optJSONObject("dialog")),
+                dialog = HereAsk.from(s?.optJSONObject("dialog")),
             )
         }
     }
@@ -527,12 +527,12 @@ data class Lineup(val rev: Int, val channels: List<Chan>, val groups: List<Group
 
 /** A question of TiviBro's on this phone (state.dialog): [kind] pin, menu or panel, answered with the `dialog` ask.
  *  [must]: Who's watching, which stays until someone is picked. */
-data class TvDialog(val id: Int, val kind: String, val title: String, val sub: String, val items: List<Item>, val must: Boolean) {
+data class HereAsk(val id: Int, val kind: String, val title: String, val sub: String, val items: List<Item>, val must: Boolean) {
     data class Item(val label: String, val sub: String, val head: Boolean, val on: Boolean)
     companion object {
-        fun from(j: JSONObject?): TvDialog? = j?.takeIf { it.has("id") }?.let {
+        fun from(j: JSONObject?): HereAsk? = j?.takeIf { it.has("id") }?.let {
             val a = it.optJSONArray("items")
-            TvDialog(it.optInt("id"), it.optString("kind"), it.optString("title"), it.optString("sub"),
+            HereAsk(it.optInt("id"), it.optString("kind"), it.optString("title"), it.optString("sub"),
                 if (a == null) emptyList() else (0 until a.length()).map { i -> a.getJSONObject(i).let { x -> Item(x.optString("label"), x.optString("sub"), x.optInt("head") == 1, x.optInt("on") == 1) } },
                 it.optInt("must") == 1)
         }
