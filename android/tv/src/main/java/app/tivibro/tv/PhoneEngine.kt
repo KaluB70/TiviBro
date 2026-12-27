@@ -110,6 +110,7 @@ object PhoneEngine {
         (w.parent as? ViewGroup)?.removeView(w)
         val host = object : FrameLayout(a) {
             override fun dispatchTouchEvent(ev: android.view.MotionEvent?) = false
+            override fun requestSendAccessibilityEvent(child: View?, event: android.view.accessibility.AccessibilityEvent?) = false
         }
         host.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
         host.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
@@ -121,7 +122,12 @@ object PhoneEngine {
     @SuppressLint("SetJavaScriptEnabled")
     private fun make(app: Context) {
         if (app.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) WebView.setWebContentsDebuggingEnabled(true)
-        val w = WebView(app)
+        /* Nothing of the page for a screen reader: it would read out a screen nobody sees, and the page's changes came as
+           a stream of events that kept Android's accessibility busy without end. */
+        val w = object : WebView(app) {
+            override fun getAccessibilityNodeProvider(): android.view.accessibility.AccessibilityNodeProvider? = null
+        }
+        w.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         w.setBackgroundColor(Color.BLACK)
         w.isVerticalScrollBarEnabled = false; w.isHorizontalScrollBarEnabled = false
         w.isFocusable = false
