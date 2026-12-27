@@ -218,6 +218,7 @@ fun TvScreen(
     var lastLive by rememberSaveable { mutableStateOf("Guide") }
     var lastLib by rememberSaveable { mutableStateOf("Movies") }
     LaunchedEffect(cur0) { if (cur0 in live) lastLive = cur0; if (cur0 in lib) lastLib = cur0 }
+    androidx.compose.runtime.CompositionLocalProvider(LocalHere provides local) {
     Scaffold(
         containerColor = Ink,
         snackbarHost = { SnackbarHost(snack) },
@@ -291,6 +292,7 @@ fun TvScreen(
                     bottom = { QuickGo(quick, state, onTab = { tab = it }, onOld = onAction) })
             }
         }
+    }
     }
     if (typing) TypeDialog(onDismiss = { typing = false }, onSend = { typing = false; onText(it) })
     chanOptions?.let { c -> ChannelSheet(model, id, c, c.k == state?.channelKey, onPlay = { onPlay(c) }, onSchedule = null, onDismiss = { chanOptions = null }) }
@@ -620,7 +622,7 @@ private fun ChannelRow(c: Chan, playing: Boolean, now: Long, onFav: () -> Unit, 
                 }
             }
         }
-        if (playing) Text(tr("On the TV"), color = Accent, style = MaterialTheme.typography.labelSmall)
+        if (playing) Text(onTvWord(), color = Accent, style = MaterialTheme.typography.labelSmall)
         IconButton(onClick = onFav) {
             Icon(if (c.fav) Icons.Rounded.Star else Icons.Rounded.StarOutline, if (c.fav) tr("Remove from Favorites") else tr("Add to Favorites"), tint = if (c.fav) Accent else Muted)
         }

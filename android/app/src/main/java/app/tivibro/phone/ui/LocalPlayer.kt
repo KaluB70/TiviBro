@@ -39,6 +39,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -63,6 +64,13 @@ import kotlinx.coroutines.delay
 
 /** The activity a composable is drawn in (its context may be wrapped). */
 internal fun activityOf(c: android.content.Context): Activity? = generateSequence(c) { (it as? android.content.ContextWrapper)?.baseContext }.filterIsInstance<Activity>().firstOrNull()
+
+/** Whether the screen around is TiviBro on this phone's (TvScreen), so its words don't speak of a TV. */
+internal val LocalHere = staticCompositionLocalOf { false }
+/** Beside the channel that plays now. */
+@Composable internal fun onTvWord() = if (LocalHere.current) tr("Playing") else tr("On the TV")
+/** The button that plays a channel. */
+@Composable internal fun watchWord() = if (LocalHere.current) tr("Play") else tr("Watch on TV")
 
 /** The player across the top of This phone's screen, there while something plays. */
 @Composable
