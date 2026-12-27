@@ -110,7 +110,7 @@ object PhoneEngine {
         (w.parent as? ViewGroup)?.removeView(w)
         val host = object : FrameLayout(a) {
             override fun dispatchTouchEvent(ev: android.view.MotionEvent?) = false
-            override fun requestSendAccessibilityEvent(child: View?, event: android.view.accessibility.AccessibilityEvent?) = false
+            override fun requestSendAccessibilityEvent(child: View, event: android.view.accessibility.AccessibilityEvent) = false
         }
         host.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
         host.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
