@@ -6,11 +6,22 @@
 
 - **[Phone app] Watch on this phone (prototype)**: in the Android build that carries TiviBro itself, the phone app can also play.  **Watch on this phone** adds **This phone** beside your TVs: the same channels, guide, search and settings, with the picture on top, and full screen sideways.  It has its own playlists; **Set up** copies them from a TV.
 
+## 0.6.0 (alpha 382, 2026-12-27)
+
+Pre-release: expect rough edges, and keep a backup before installing.
+
+### New in alpha 382
+
+- **[All] HEVC channels over HLS play in more places**: the HLS player is updated (hls.js 1.6.19), which plays HEVC video inside MPEG-TS segments.
+- **[All] Small text is smaller**: it looked the same as Medium.  The guide, the channel list and the side menu now use smaller letters with Small.
+- **[All] Fewer closes on 1 GB TVs and boxes**: the public guide reads at most three files at once there (six before), and Watch from the start no longer looks up every movie on now every 10 minutes.  It looks a movie up when it plays, when its menu opens, or when the guide rests on it.
+- **[Android TV] Refresh rate switching works on more boxes**: a live channel that doesn't say its frame rate is now measured as it plays, and 25 and 30 fps channels switch to 50 and 60 Hz.  Each step is in the box's log.
+
 ## 0.6.0 (alpha 381, 2026-12-26)
 
 Pre-release: expect rough edges, and keep a backup before installing.
 
-### New in alpha 381
+### In alpha 381
 
 - **[All] A show's name beside its title logo lines up**: on a Plex or Jellyfin episode with a title logo, the episode's name and the chips beside it sat low and to the side; they're now centred on the logo.
 - **[Android TV] Sports on a remote without colour buttons**: **Hold OK** on a game now also offers **Follow a team** and **Rows and leagues**, and **Settings > Sports** has **Rows and leagues** too.
