@@ -8,8 +8,12 @@ import android.widget.FrameLayout
 import app.tivibro.phone.BuildConfig
 import kotlinx.coroutines.flow.StateFlow
 
-/** [open]: a video is on.  [error]: why it doesn't play, in TiviBro's words. */
-data class LocalPlay(val open: Boolean = false, val playing: Boolean = false, val buffering: Boolean = false, val error: String = "")
+/** [open]: a video is on.  [error]: why it doesn't play, in TiviBro's words.  [on]: something is chosen, also between two
+ *  tries.  [title], [sub]: the channel and its programme, or the movie.  [audio]: the sound alone.  [askData]: it waits
+ *  for a yes to mobile data.  [w], [h]: the picture's size. */
+data class LocalPlay(val open: Boolean = false, val playing: Boolean = false, val buffering: Boolean = false, val error: String = "",
+                     val on: Boolean = false, val title: String = "", val sub: String = "", val live: Boolean = true, val audio: Boolean = false,
+                     val askData: Boolean = false, val w: Int = 0, val h: Int = 0)
 
 /** Where the helper on this phone listens for its own TiviBro, and the key for its control routes. */
 data class LocalHelper(val port: Int, val ctl: String)
@@ -25,6 +29,16 @@ interface LocalEngine {
     fun show(into: FrameLayout)
     fun hide(from: FrameLayout)
     fun stopPlay()
+    /** Once, as the app opens. */
+    fun prepare(c: android.content.Context)
+    /** A button of TiviBro's remote. */
+    fun press(key: String)
+    /** The sound without the picture, also with the app left. */
+    fun audio(on: Boolean)
+    /** The answer to [LocalPlay.askData]; [always]: not asked again. */
+    fun answerData(yes: Boolean, always: Boolean)
+    fun dataAlways(c: android.content.Context): Boolean
+    fun setDataAlways(c: android.content.Context, on: Boolean)
 }
 
 object Local {

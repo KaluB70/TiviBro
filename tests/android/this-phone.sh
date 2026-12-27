@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # TiviBro on the phone itself, on an Android emulator against the mock provider on the host (10.0.2.2:8077):
-# Watch on this phone, a playlist added, a channel played with a moving picture, full screen, another channel, the
-# app left (the stream closes) and opened again (it comes back), and Stop.  Fails when one of them doesn't happen.
+# Watch on this phone, a playlist added, a channel played with a moving picture, full screen, another channel, picture in
+# picture, the phone locked and unlocked, audio only, mobile data, the app left for long, and Stop.  Fails when one of them doesn't happen.
 #   bash tests/android/this-phone.sh <debug apk with the TV face> <out dir>
 set -uo pipefail
 APK=$1; OUT=$2; PKG=${PKG:-app.tivibro.phone.debug}; ACT=$PKG/app.tivibro.phone.MainActivity
@@ -118,15 +118,60 @@ press "Channel up"; sleep 5
 picture 0.05 0.12 0.95 0.30 || fail "no picture after changing the channel"
 shot 9-next; echo "ok: the next channel plays"
 echo "streams while playing: $(streams)"
-adb shell input keyevent KEYCODE_HOME; sleep 12
-n=$(streams); echo "streams with the app left: $n"
-[ "$n" = 0 ] || fail "the stream stays open with the app left"
-adb shell am start -W -n $ACT; sleep 4
-picture 0.05 0.12 0.95 0.30 || fail "the channel did not come back"
-shot 10-returned; echo "ok: left and back"
-press "Stop"; sleep 6
-[ "$(streams)" = 0 ] || fail "Stop left the stream open"
-shot 11-stopped; echo "ok: Stop"
+one() { n=$(streams); echo "streams $1: $n"; [ "$n" = 1 ] || fail "$2"; }
+none() { n=$(streams); echo "streams $1: $n"; [ "$n" = 0 ] || fail "$2"; }
+session() { adb shell dumpsys media_session | grep -A25 "TiviBro.*$PKG\|$PKG/TiviBro" | head -40; }
+pinned() { adb shell dumpsys activity activities | grep -qE "(mWindowingMode|windowingMode|mode)=pinned"; }
+# Home: a small window goes on playing.
+adb shell input keyevent KEYCODE_HOME; sleep 8
+shot 10-small; pinned || fail "no picture in picture"
+one "in the small window" "the small window does not play"; echo "ok: picture in picture"
+adb shell am start -W -n $ACT; sleep 5
+picture 0.05 0.12 0.95 0.30 || fail "no picture after the small window"
+# Locked: the sound goes on, with buttons on the lock screen.
+adb shell input keyevent KEYCODE_SLEEP; sleep 15
+one "with the phone locked" "the sound stopped with the phone locked"
+session | grep -qE "state=(PLAYING|3)|PLAYING\(3\)" || { session; fail "nothing plays for Android with the phone locked"; }
+T1=$(session | grep -i "description=" | head -1); adb shell cmd media_session dispatch next; sleep 12
+T2=$(session | grep -i "description=" | head -1); echo "$T1 -> $T2"
+[ -n "$T1" ] && [ "$T1" != "$T2" ] || fail "the next button did not change the channel with the phone locked"
+one "after the next button" "the next channel does not play with the phone locked"
+adb shell input keyevent KEYCODE_WAKEUP; sleep 3; shot 11-locked
+adb shell wm dismiss-keyguard; sleep 5
+picture 0.05 0.12 0.95 0.30 || fail "no picture after unlocking"
+echo "ok: locked and unlocked"
+# Audio only: goes on without a window.
+press "Audio only"; sleep 3; shot 12-audio
+adb shell input keyevent KEYCODE_HOME; sleep 15
+pinned && fail "a small window with the sound alone"
+one "audio only, app left" "audio only stopped with the app left"
+adb shell cmd media_session dispatch pause; sleep 4; session | grep -qE "state=(PAUSED|2)|PAUSED\(2\)" || { session; fail "pause does nothing"; }
+adb shell cmd media_session dispatch play; sleep 4; session | grep -qE "state=(PLAYING|3)|PLAYING\(3\)" || { session; fail "play does nothing"; }
+adb shell am start -W -n $ACT; sleep 3
+press "Show the picture"; sleep 3
+picture 0.05 0.12 0.95 0.30 || fail "the picture did not come back after audio only"
+echo "ok: audio only"
+# Wi-Fi lost: asked before mobile data is used.
+adb shell svc wifi disable
+await "Play over mobile data?" 40 || fail "not asked about mobile data"
+shot 13-data; tap "Play"; sleep 6
+picture 0.05 0.12 0.95 0.30 || fail "no picture after yes to mobile data"
+adb shell svc wifi enable; sleep 12; echo "ok: mobile data is asked about"
+# Paused, then left: the stream closes, it comes back on return, and with nothing used everything ends.
+press "Pause"; sleep 3
+adb shell setprop log.tag.TiviBroIdle VERBOSE
+adb shell input keyevent KEYCODE_HOME; sleep 8
+none "paused and left" "the stream stays open with the app left"
+sleep 25; adb shell ps -A | grep -F "$PKG:helper" && fail "the helper is still there"
+echo "ok: ended when not used"
+adb shell setprop log.tag.TiviBroIdle INFO
+adb shell am start -W -n $ACT; sleep 20; shot 14-again
+tap "$CH" 60
+picture 0.05 0.12 0.95 0.30 || fail "nothing plays after it had ended"
+press "Stop"; sleep 9
+none "after Stop" "Stop left the stream open"
+adb shell dumpsys activity services $PKG | grep -q PhonePlayService && fail "the playing notification stays after Stop"
+shot 15-stopped; echo "ok: Stop"
 adb logcat -d > "$OUT/logcat.txt"
 if grep -E "AndroidRuntime: Process: $PKG" "$OUT/logcat.txt"; then fail "the app crashed"; fi
 echo "all this-phone checks passed"

@@ -253,7 +253,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                the helper still holds the last state it sent, maybe hours old (an old programme shown as Now on the TV). */
             val tb = info.optJSONObject("tivibro")
             val open = tb?.optBoolean("open") == true && tb.optBoolean("visible", true)
-            val fresh = open && info.optBoolean("setup")
+            val fresh = open && info.optBoolean("setup") && System.currentTimeMillis() > (setUpAt[tv.id] ?: 0L) + 60_000
             val canOff = info.optBoolean("off", !t.box)
             // What TiviBro has, for the shortcuts (one quick look, only while it is open).
             val caps = if (open) runCatching { TvClient(t, 4000).state(0, false) }.getOrNull()?.takeIf { it.open } else null
@@ -289,9 +289,27 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** This phone's picture fills the screen (LocalPlayer.kt LocalFull). */
     val localFull: StateFlow<Boolean> = _full.asStateFlow()
     fun localFull(on: Boolean) { _full.value = on }
+    private val _pip = MutableStateFlow(false)
+    /** The app is a small window over other apps, showing this phone's picture (MainActivity). */
+    val pip: StateFlow<Boolean> = _pip.asStateFlow()
+    fun pip(on: Boolean) { _pip.value = on }
+
+    /** The answer to TiviBro's question on this phone (LocalDialog); no `pin` or `at` in it: Back. */
+    fun answerHere(id: String, q: Int, a: JSONObject) = viewModelScope.launch {
+        try { ask(id, "dialog", a.put("id", q), seal = true, tries = 1) }
+        catch (e: TbException) { say(e.message ?: tr("That didn't work")) }
+        catch (e: Exception) { say(tr("The TV didn't answer.")) }
+    }
+
+    /** A programme played on this phone (a reminder's button), once TiviBro runs here.  [then] gets the device's id. */
+    fun playHere(a: android.app.Activity, k: String, start: Long, then: (String) -> Unit) = watchHere(a) { id, _ ->
+        then(id)
+        tv(id)?.let { t -> presses.trySend { TvClient(t, 15_000).playShow(k, start) } }
+    }
     /** Started since the app was opened: from then on it runs while the app is on screen. */
     @Volatile var localOn = false; private set
     private var localJob: Job? = null
+    private val localThen = ArrayList<(String, Boolean) -> Unit>()
 
     /** Starts TiviBro on this phone and makes it one of the devices.  [then] gets its id, and whether it has no playlist
      *  yet; nothing when it didn't start (said to the person). */
@@ -299,13 +317,16 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         val e = Local.engine ?: return
         localOn = true
         e.start(a)
+        // Starting already: what is asked now is done with that start too.
+        localThen += then
         if (localJob?.isActive == true) return
         localJob = viewModelScope.launch {
             try {
                 val (tv, fresh) = withContext(Dispatchers.IO) { localPair(e) }
-                then(tv.id, fresh)
+                val l = localThen.toList(); localThen.clear()
+                l.forEach { it(tv.id, fresh) }
             } catch (x: kotlinx.coroutines.CancellationException) { throw x }
-            catch (x: Exception) { android.util.Log.w("TiviBroPhone", "not started", x); say(tr("TiviBro didn't start on this phone.  Close the app and open it again.")) }
+            catch (x: Exception) { localThen.clear(); android.util.Log.w("TiviBroPhone", "not started", x); say(tr("TiviBro didn't start on this phone.  Close the app and open it again.")) }
         }
     }
 
@@ -703,7 +724,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         val tv = tv(id) ?: return@launch
         if (lineupFor != id) { _lineup.value = null; lineupFor = id }
         _lineupNote.value = ""
-        for (i in 0 until 25) {
+        // This phone itself may still be loading a big playlist, just added or after its start: waited for longer.
+        for (i in 0 until if (tv.local) 150 else 25) {
             try {
                 val j = TvClient(tv, 15_000).lineup(if (force) 0 else _lineup.value?.rev ?: 0)
                 Lineup.from(j)?.let { _lineup.value = it }
@@ -1023,10 +1045,17 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** Puts a backup back on a TV (this one or another).  TiviBro restarts there. */
     suspend fun restore(toId: String, b: SavedBackup): String = withContext(Dispatchers.IO) {
         val r = ask(toId, "restore", JSONObject().put("backup", backups.open(b)), seal = true, timeoutMs = 90_000, tries = 1)
+        /* Set up from now on: the TV went on saying it had no playlist until it had restarted, so the home screen still
+           offered Set up after a restore. */
+        if (r.optInt("playlists") > 0) isSetUp(toId)
         tr("Restored {x} playlist(s).  TiviBro is restarting on the TV.", "x" to r.optInt("playlists"))
     }
 
     /* ---------- setting up a new TV (SetupScreen.kt) ---------- */
+
+    private val setUpAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    /** TV [id] has a playlist now (added or restored from here): Set up isn't offered for it any more. */
+    fun isSetUp(id: String) { setUpAt[id] = System.currentTimeMillis(); setUi(id) { it.copy(setup = false) } }
 
     /** The phone's backups that could set up TV [id], this same TV's first, then the newest.  Empty ones (made while a
         TV had no playlist) are left out. */

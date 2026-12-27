@@ -251,7 +251,7 @@ fun TvScreen(
         },
     ) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
-            if (local) LocalPlayer(model, state, onKey)
+            if (local) LocalPlayer(model)
             // The full Now playing card on the Remote; elsewhere it's the line above the bottom bar (MiniNow).
             if (place == "Remote") NowPlaying(state, now, onKey, onOpen, Modifier.padding(16.dp, 4.dp, 16.dp, 8.dp), onSubs = { subsOpen = true }, onPlex = { plexOpen = it; tab = plexTabFor(it) })
             if (state?.busy == true) Surface(color = Panel2, shape = MaterialTheme.shapes.medium, modifier = Modifier.padding(16.dp, 0.dp, 16.dp, 8.dp).fillMaxWidth()) {
@@ -261,8 +261,9 @@ fun TvScreen(
                     Text(tr("TiviBro on the TV is busy, for example loading a big playlist.  What you press here goes through when it's done; volume works now."), style = MaterialTheme.typography.bodySmall)
                 }
             }
-            val inputs = state?.inputs.orEmpty()
-            if (inputs.isNotEmpty() && !local) TypeOnTv(inputs, onType, Modifier.padding(16.dp, 0.dp, 16.dp, 8.dp))
+            // On this phone only a box TiviBro waits for (a name to type), not the ones of its hidden screens.
+            val inputs = state?.inputs.orEmpty().filter { !local || it.canSubmit }
+            if (inputs.isNotEmpty()) TypeOnTv(inputs, onType, Modifier.padding(16.dp, 0.dp, 16.dp, 8.dp))
             // Movies and Shows only when the provider has them (an older TiviBro doesn't say: both show).
             // Until the TV has said what it has, the tab a shortcut opened stays (tabs0 above).
             val cur = cur0
@@ -294,6 +295,7 @@ fun TvScreen(
         }
     }
     }
+    if (local) LocalDialog(state?.dialog, onAnswer = { q, a -> model.answerHere(id, q, a) }, onLeave = { model.localFull(false); onBack() })
     if (typing) TypeDialog(onDismiss = { typing = false }, onSend = { typing = false; onText(it) })
     chanOptions?.let { c -> ChannelSheet(model, id, c, c.k == state?.channelKey, onPlay = { onPlay(c) }, onSchedule = null, onDismiss = { chanOptions = null }) }
     if (listenOpen) ListenSheet(id, onDismiss = { listenOpen = false })

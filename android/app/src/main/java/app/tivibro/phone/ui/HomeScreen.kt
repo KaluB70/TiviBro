@@ -166,6 +166,8 @@ fun HomeScreen(
     onHere: (() -> Unit)? = null,
     /** The device shown now. */
     onShown: (String) -> Unit = {},
+    /** What plays on this phone, on its card. */
+    herePlayer: @Composable () -> Unit = {},
 ) {
     var refreshing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -297,7 +299,7 @@ fun HomeScreen(
                             bleLog = bleLog, onBleListen = onBleListen, onAddress = onAddress, onOff = onOff, onRecordings = onRecordings, onTabAt = onTabAt,
                             appUpdate = if (BuildConfig.SELF_UPDATE) AppUpdateTile(checking, rel != null && relHidden.not(), ::checkNow)
                                 else AppUpdateTile(checking, playNew && relHidden.not(), ::checkPlay),
-                            position = page, count = tvs.size, onSwitch = { switching = true }, onSetup = onSetup)
+                            position = page, count = tvs.size, onSwitch = { switching = true }, onSetup = onSetup, herePlayer = herePlayer)
                     }
                     if (tvs.size > 1) item(key = "dots") { PageDots(tvs.size, page) }
                     if (u.power == Power.ON) item(key = "soon") { ComingUp(u.tv.id) { onReminders(u.tv.id) } }
@@ -513,6 +515,7 @@ private fun TvCard(
     /** Which of [count] TVs this is; [onSwitch] opens the list of them (tapping the name, with several). */
     position: Int = 0, count: Int = 1, onSwitch: () -> Unit = {},
     onSetup: (String) -> Unit = {},
+    herePlayer: @Composable () -> Unit = {},
 ) {
     var addressing by remember { mutableStateOf<String?>(null) }
     val tv = u.tv
@@ -570,10 +573,15 @@ private fun TvCard(
                         if (u.power == Power.ON && !tv.local) DropdownMenuItem(text = { Text(if (u.tivibroOpen) tr("Show TiviBro on the TV") else tr("Open TiviBro on the TV")) }, leadingIcon = { Icon(Icons.Rounded.PlayArrow, null) }, onClick = { menu = false; onOpen(tv.id) })
                         if (tv.bt.isNotBlank()) DropdownMenuItem(text = { Text(tr("Bluetooth log")) }, leadingIcon = { Icon(Icons.Rounded.Bluetooth, null) }, onClick = { menu = false; logText = bleLog() })
                         if (!tv.local) DropdownMenuItem(text = { Text(tr("The TV's address")) }, leadingIcon = { Icon(Icons.Rounded.Edit, null) }, onClick = { menu = false; addressing = tv.host + if (tv.port != 47810) ":" + tv.port else "" })
+                        // Asking before mobile data is used, once it was answered with Don't ask again.
+                        if (tv.local) app.tivibro.phone.local.Local.engine?.let { e ->
+                            val c = LocalContext.current
+                            if (e.dataAlways(c)) DropdownMenuItem(text = { Text(tr("Ask before using mobile data")) }, leadingIcon = { Icon(Icons.Rounded.Info, null) }, onClick = { menu = false; e.setDataAlways(c, false) })
+                        }
                         // The TV the Quick Settings tile works (ticked: this one); it used to be a line under the TV's name.
                         if (!tv.local) DropdownMenuItem(text = { Text(tr("Use for the Quick Settings tile")) }, leadingIcon = { Icon(Icons.Rounded.Tv, null) },
                             trailingIcon = { if (isTile) Icon(Icons.Rounded.Check, tr("In use"), tint = Accent) }, onClick = { menu = false; onTile(tv.id) })
-                        DropdownMenuItem(text = { Text(tr("Forget this TV")) }, leadingIcon = { Icon(Icons.Rounded.LinkOff, null) }, onClick = { menu = false; confirm = true })
+                        DropdownMenuItem(text = { Text(if (tv.local) tr("Stop using this phone as a player") else tr("Forget this TV")) }, leadingIcon = { Icon(Icons.Rounded.LinkOff, null) }, onClick = { menu = false; confirm = true })
                     }
                 }
             }
@@ -627,7 +635,7 @@ private fun TvCard(
                                 Button(onClick = { onSetup(tv.id) }, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text(tr("Set up {x}", "x" to tv.name), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                             }
                         }
-                        if (!tv.local) NowOnTv(u) { sec -> onTabAt(tv.id, plexTabFor(sec), sec) }
+                        if (tv.local) herePlayer() else NowOnTv(u) { sec -> onTabAt(tv.id, plexTabFor(sec), sec) }
                         // The one used most: the Remote, across the card.
                         Button(onClick = { open(Shortcut.REMOTE) }, enabled = on, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth().height(56.dp)) {
                             Icon(if (tv.local) Icons.Rounded.PlayArrow else Icons.Rounded.SettingsRemote, null); Spacer(Modifier.width(10.dp)); Text(if (tv.local) tr("Channels") else Shortcut.REMOTE.label, fontWeight = FontWeight.Bold)
@@ -707,7 +715,7 @@ private fun TvCard(
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false },
         title = { Text(tr("Forget {x}?", "x" to tv.name)) },
-        text = { Text(tr("This phone is removed from the TV too.  You can pair again any time.")) },
+        text = { Text(if (tv.local) tr("Your TVs stay.  The playlists on this phone are kept for the next time you watch here.") else tr("This phone is removed from the TV too.  You can pair again any time.")) },
         confirmButton = { TextButton(onClick = { confirm = false; onForget(tv.id) }) { Text(tr("Forget"), color = Bad) } },
         dismissButton = { TextButton(onClick = { confirm = false }) { Text(tr("Cancel")) } },
         containerColor = Panel,

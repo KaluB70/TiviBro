@@ -26,8 +26,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONObject
 
-/** What the phone's player does now: [open] a video is on, [error] what TiviBro says when it doesn't play. */
-data class PhonePlay(val open: Boolean = false, val playing: Boolean = false, val buffering: Boolean = false, val error: String = "")
+/** What the phone's player does now: [open] a video is on, [error] what TiviBro says when it doesn't play, [on] a channel
+ *  or movie is chosen (also between two tries), [title] and [sub] its names, [audio] the sound alone, [askData] waiting
+ *  for a yes to mobile data, [w] and [h] the picture's size. */
+data class PhonePlay(val open: Boolean = false, val playing: Boolean = false, val buffering: Boolean = false, val error: String = "",
+                     val on: Boolean = false, val title: String = "", val sub: String = "", val live: Boolean = true, val audio: Boolean = false,
+                     val askData: Boolean = false, val w: Int = 0, val h: Int = 0)
 
 /**
  * TiviBro itself on a phone, for the phone app's own screens (the phone app is then both the remote for a TV and a
@@ -36,8 +40,13 @@ data class PhonePlay(val open: Boolean = false, val playing: Boolean = false, va
  * and shows the picture (BoxPlayer) wherever it likes: [show].
  *
  * The WebView is one for the whole app and moves to the activity on screen ([start]).  While it is in a visible window
- * the page runs at full speed; once the app is left Android hides it, and the page then closes the stream and opens it
- * again on return, as on a TV (app.js wentHidden).  Everything here runs on the main thread.
+ * the page runs at full speed.  When the app is left ([stop]) one of two things happens:
+ *   - the sound goes on: Audio only is on, or the screen was locked.  The page must not notice (Android would hide it,
+ *     and it would close the stream), so it is kept as if in view, and only the picture's decoding stops.
+ *   - otherwise the page is hidden: it closes the stream and opens it again on return, as on a TV (app.js wentHidden).
+ * After [IDLE] away with nothing playing the page and the helper end, so nothing is left running in the phone.
+ * PhonePlayService holds the notification and the lock screen's buttons while something is on.
+ * Everything here runs on the main thread.
  */
 object PhoneEngine {
     private const val TAG = "TiviBroPhone"
@@ -45,6 +54,8 @@ object PhoneEngine {
     // The page's own 1920x1080 at half size: nobody sees it, so it needn't be drawn sharp.
     private const val W = 960
     private const val H = 540
+    private const val IDLE = 10 * 60_000L
+    private const val PREFS = "tivibro-phone"
 
     private val main = Handler(Looper.getMainLooper())
     @SuppressLint("StaticFieldLeak")          // made with the application's context
@@ -56,6 +67,9 @@ object PhoneEngine {
     private var bound = false
     private var awake = false
     private var error = ""
+    private var about = JSONObject()          // what the page says is on (phone.js brief), read every second
+    private var audioOnly = false
+    private var away = false                  // the app is left and the sound goes on
     private val _play = MutableStateFlow(PhonePlay())
     val play: StateFlow<PhonePlay> = _play
 
@@ -68,7 +82,7 @@ object PhoneEngine {
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {}
         override fun onServiceDisconnected(name: ComponentName?) {
             Log.w(TAG, "the helper ended")
-            main.postDelayed({ if (activity != null) revive() }, 1000)
+            main.postDelayed({ revive() }, 1000)
         }
     }
 
@@ -76,6 +90,10 @@ object PhoneEngine {
     fun start(a: Activity) {
         if (activity !== a) { activity?.let { stop(it) }; activity = a }
         val app = a.applicationContext
+        main.removeCallbacks(idle)
+        val was = away; away = false
+        web?.onResume()
+        if (was) box?.video(!audioOnly)
         if (!bound) {
             val gone = web != null && !HelperService.alive(app)
             begin(app)
@@ -86,21 +104,104 @@ object PhoneEngine {
         if (web == null) make(app)
         attach(a)
         keepAwake(awake)
+        watchNet(app)
         main.removeCallbacks(look); main.post(look)
     }
 
-    /** The activity is left (onStop) or gone: the helper is let go, and the page is hidden with the activity. */
+    /** The activity is left (onStop) or gone: the sound goes on, or the page is hidden and the helper let go. */
     fun stop(a: Activity) {
         if (activity !== a) return
-        main.removeCallbacks(look)
-        if (bound) { try { a.applicationContext.unbindService(link) } catch (e: Exception) {}; bound = false }
+        val app = a.applicationContext
+        val awake0 = (app.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager).isInteractive
+        away = _play.value.on && (audioOnly || !awake0)
+        if (away) { box?.video(false); Log.i(TAG, "left: the sound goes on") }
+        else letGo(app)
         (web?.parent as? ViewGroup)?.let { host -> host.removeView(web); (host.parent as? ViewGroup)?.removeView(host) }
         a.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         activity = null
     }
 
+    // Nothing plays behind other apps: the page hidden, the helper no longer held, and both ended after a while.
+    private fun letGo(app: Context) {
+        away = false
+        main.removeCallbacks(look)
+        web?.onPause()
+        if (bound) { try { app.unbindService(link) } catch (e: Exception) {}; bound = false }
+        main.removeCallbacks(idle); // (A test doesn't wait ten minutes: adb shell setprop log.tag.TiviBroIdle VERBOSE.)
+        main.postDelayed(idle, if (Log.isLoggable("TiviBroIdle", Log.VERBOSE)) 15_000L else IDLE)
+    }
+    private val idle = Runnable {
+        val app = web?.context ?: return@Runnable
+        if (activity != null || away) return@Runnable
+        Log.i(TAG, "not used for a while: ended")
+        dropPage()
+        HelperService.end(app)
+    }
+
+    /* ---------- the sound alone ---------- */
+
+    /** Plays the sound without the picture, also with the app left; off brings the picture back. */
+    fun audio(on: Boolean) { audioOnly = on; if (!away) box?.video(!on); tell() }
+
+    /** A button of TiviBro's remote, from the notification, the lock screen or headphones. */
+    fun press(key: String) { web?.evaluateJavascript("window.UI&&UI.press(" + JSONObject.quote(key) + ")", null) }
+
+    /** The words on the notification's buttons, in the phone app's language (PhoneLocal). */
+    @Volatile var words: (String) -> String = { it }
+
+    /* ---------- mobile data ---------- */
+
+    private var dataOk = false                // said yes, until the app's process ends
+    @Volatile private var asking = false
+    @Volatile private var held: Pair<String, String>? = null
+    private var net: android.net.ConnectivityManager.NetworkCallback? = null
+    private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    fun dataAlways(c: Context): Boolean = prefs(c).getBoolean("dataAlways", false)
+    fun setDataAlways(c: Context, on: Boolean) { prefs(c).edit().putBoolean("dataAlways", on).apply(); if (!on) dataOk = false }
+
+    // On a mobile network that counts what is used (also through a VPN, which carries the network under it).
+    private fun onMobile(c: Context): Boolean = try {
+        val cm = c.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+        val n = cm.getNetworkCapabilities(cm.activeNetwork)
+        n != null && n.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) && !n.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) &&
+            !n.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+    } catch (e: Exception) { false }
+    private fun mustAsk(c: Context) = !dataOk && !dataAlways(c) && onMobile(c)
+
+    // A video about to open: held back until the person says yes to mobile data ([answerData]).
+    private fun open(url: String, opts: String) {
+        val b = box ?: return
+        val app = web?.context ?: return
+        if (mustAsk(app)) { b.stop(); held = url to opts; asking = true; tell(); return }
+        asking = false; held = null
+        b.open(url, opts); keepAwake(awake)
+    }
+    /** The person's answer to mobile data: yes (from now on when [always]), or no, which stops what was to play. */
+    fun answerData(yes: Boolean, always: Boolean) {
+        val app = web?.context ?: return
+        val h = held; val b = box
+        asking = false; held = null
+        if (!yes) { stopPlay(); tell(); return }
+        dataOk = true
+        if (always) setDataAlways(app, true)
+        if (h != null) { b?.open(h.first, h.second); keepAwake(awake) }
+        else if (_play.value.open) b?.play()
+        else web?.evaluateJavascript("window.Player&&Player.retryNow()", null)          // the page gave up waiting
+        tell()
+    }
+    // Wi-Fi lost while something plays: paused and asked, rather than going on over mobile data unnoticed.
+    private fun watchNet(app: Context) {
+        if (net != null) return
+        val cb = object : android.net.ConnectivityManager.NetworkCallback() {
+            override fun onCapabilitiesChanged(n: android.net.Network, c: android.net.NetworkCapabilities) {
+                main.post { if (!asking && _play.value.open && mustAsk(app)) { asking = true; box?.pause(); tell() } }
+            }
+        }
+        try { (app.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager).registerDefaultNetworkCallback(cb); net = cb } catch (e: Exception) { Log.w(TAG, "no network watch", e) }
+    }
+
     private fun begin(c: Context) = try { HelperService.begin(c) } catch (e: Exception) { Log.w(TAG, "the helper did not start", e); Unit }
-    private fun revive() { val a = activity ?: return; begin(a.applicationContext); web?.reload() }
+    private fun revive() { if (activity == null && !away) return; val app = web?.context ?: return; begin(app); web?.reload() }
 
     // The page behind everything on the activity's screen, in a frame that takes no touches and no focus.
     private fun attach(a: Activity) {
@@ -126,6 +227,8 @@ object PhoneEngine {
            a stream of events that kept Android's accessibility busy without end. */
         val w = object : WebView(app) {
             override fun getAccessibilityNodeProvider(): android.view.accessibility.AccessibilityNodeProvider? = null
+            // Always in view for the page while it runs: [stop] says when it is hidden (onPause), not the window it is in.
+            override fun onWindowVisibilityChanged(visibility: Int) = super.onWindowVisibilityChanged(View.VISIBLE)
         }
         w.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         w.setBackgroundColor(Color.BLACK)
@@ -147,7 +250,7 @@ object PhoneEngine {
             // Android ended the page's process (short of memory): a new page, not the whole app closing.
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
                 Log.w(TAG, "the page's process ended, crashed=${detail.didCrash()}")
-                main.post { dropPage(); activity?.let { start(it) } }
+                main.post { val a = activity; val on = away; dropPage(); if (a != null) start(a) else if (on) letGo(app) }
                 return true
             }
         }
@@ -167,7 +270,7 @@ object PhoneEngine {
         box?.stop(); box?.tilesStop(); box = null
         (stage?.parent as? ViewGroup)?.removeView(stage); stage = null
         web?.let { w -> (w.parent as? ViewGroup)?.let { h -> h.removeView(w); (h.parent as? ViewGroup)?.removeView(h) }; w.destroy() }
-        web = null; error = ""; _play.value = PhonePlay()
+        web = null; error = ""; about = JSONObject(); asking = false; held = null; _play.value = PhonePlay()
     }
 
     /** The picture put into [into], from wherever it was. */
@@ -187,16 +290,25 @@ object PhoneEngine {
     private fun tell() {
         val s = try { JSONObject(box?.snapshot ?: "{}") } catch (e: Exception) { JSONObject() }
         val state = s.optString("state")
-        _play.value = PhonePlay(open = state.isNotEmpty() && state != "idle", playing = s.optBoolean("playing"), buffering = state == "buffering", error = error)
+        val now = PhonePlay(open = state.isNotEmpty() && state != "idle", playing = s.optBoolean("playing"), buffering = state == "buffering", error = error,
+            on = about.optBoolean("on"), title = about.optString("t"), sub = about.optString("s"), live = about.optBoolean("live", true), audio = audioOnly,
+            askData = asking, w = s.optInt("w"), h = s.optInt("h"))
+        if (now == _play.value) return
+        _play.value = now
+        val app = web?.context ?: return
+        // Started from the app's own screen, where Android allows it; it ends by itself when nothing is on.
+        if ((now.on || now.open) && activity != null && !PhonePlayService.running) PhonePlayService.start(app)
+        // The sound stopped for good with the app left (Stop on the lock screen): nothing keeps running.
+        if (away && !now.on && !now.open) letGo(app)
     }
 
-    /* The message the page shows over the picture when a channel doesn't play: it is only on the hidden page, so it is
-       read from there every second and shown by the phone app. */
+    /* What the page has on and the message it shows over the picture when a channel doesn't play (phone.js brief): only on
+       the hidden page, so it is read from there every second and shown by the phone app. */
     private val look = object : Runnable {
         override fun run() {
-            web?.evaluateJavascript("(function(){var e=document.getElementById('vidError');return e&&!e.classList.contains('hidden')?String(e.innerText||''):''})()") { r ->
-                val t = try { org.json.JSONTokener(r ?: "").nextValue() as? String } catch (e: Exception) { null }
-                if (t != null && t != error) { error = t; tell() }
+            web?.evaluateJavascript("window.Phone&&Phone.brief?Phone.brief():''") { r ->
+                val t = try { JSONObject(org.json.JSONTokener(r ?: "").nextValue() as String) } catch (e: Exception) { null }
+                if (t != null) { about = t; error = t.optString("err"); if (asking && !t.optBoolean("on")) { asking = false; held = null }; tell() }
             }
             main.postDelayed(this, 1000)
         }
@@ -206,7 +318,7 @@ object PhoneEngine {
         awake = on
         val w = activity?.window ?: return
         // Only for a video: the page asks for it while TiviBro is in use at all, which would keep a phone on.
-        if (on && _play.value.open) w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else w.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (on && _play.value.open && !audioOnly) w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else w.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 
     /** What the page can ask on a phone (window.TiviBroAndroid): the part of TvActivity.Bridge that makes sense with no
@@ -229,8 +341,8 @@ object PhoneEngine {
         /** The page's Exit means nothing here: the phone app is left as any app is. */
         @JavascriptInterface fun exit() {}
 
-        @JavascriptInterface fun boxOpen(url: String, opts: String) = ui { it.open(url, opts); PhoneEngine.keepAwake(awake) }
-        @JavascriptInterface fun boxPlay() = ui { it.play() }
+        @JavascriptInterface fun boxOpen(url: String, opts: String) = ui { PhoneEngine.open(url, opts) }
+        @JavascriptInterface fun boxPlay() = ui { if (!asking) it.play() }
         @JavascriptInterface fun boxPause() = ui { it.pause() }
         @JavascriptInterface fun boxSeek(sec: Double) = ui { it.seek(sec) }
         @JavascriptInterface fun boxRate(r: Double) = ui { it.rate(r.toFloat()) }
@@ -242,6 +354,6 @@ object PhoneEngine {
         /** Where the picture is on the page: not used, the phone app places it. */
         @JavascriptInterface fun boxRect(x: Double, y: Double, w: Double, h: Double, pageWidth: Double) {}
         @JavascriptInterface fun boxCaps(): String = BoxPlayer.caps(app)
-        @JavascriptInterface fun boxState(): String = box?.snapshot ?: "{}"
+        @JavascriptInterface fun boxState(): String = if (held != null) "{\"state\":\"buffering\",\"want\":true}" else box?.snapshot ?: "{}"
     }
 }
