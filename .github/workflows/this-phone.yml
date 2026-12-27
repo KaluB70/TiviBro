@@ -2,7 +2,7 @@ name: This phone
 
 # TiviBro playing on the phone itself (android/tv PhoneEngine, android/app local/ and LocalPlayer.kt): built, and tried on
 # an emulator against the mock provider, with a picture (tests/android/this-phone.sh).  Keeps a test APK for ARM phones
-# (debug key, app.tivibro.phone.debug: it installs beside the released app).
+# (debug key, app.tivibro.phone.thisphone: it installs beside the released app and TiviBro Dev).
 on:
   push:
     branches: [feature/this-phone]
@@ -35,6 +35,13 @@ jobs:
         with:
           gradle-version: '8.11.1'
           cache-read-only: false
+      # An app of its own, "TiviBro Phone test": a fork's TiviBro Dev (docs/FORK-BUILDS.md on dev) has the debug build's id
+      # with a higher number, and Android refuses to go back.
+      - name: Its own id and name
+        run: |
+          sed -i 's/applicationIdSuffix = ".debug"/applicationIdSuffix = ".thisphone"/' android/app/build.gradle.kts
+          sed -i 's/>TiviBro Dev</>TiviBro Phone test</' android/app/src/debug/res/values/strings.xml
+          grep -q '.thisphone' android/app/build.gradle.kts && grep -q 'TiviBro Phone test' android/app/src/debug/res/values/strings.xml
       - name: Build for the emulator
         working-directory: android
         run: |
@@ -72,7 +79,7 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: true
-          script: bash tests/android/this-phone.sh emulator.apk shots
+          script: PKG=app.tivibro.phone.thisphone bash tests/android/this-phone.sh emulator.apk shots
       - name: Keep the screenshots
         if: always()
         uses: actions/upload-artifact@v7
