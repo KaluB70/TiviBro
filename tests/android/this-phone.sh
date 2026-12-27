@@ -166,12 +166,19 @@ await "Play over mobile data?" 40 || fail "not asked about mobile data"
 shot 13-data; tap "Play"; sleep 6
 picture 0.05 0.12 0.95 0.30 || fail "no picture after yes to mobile data"
 adb shell svc wifi enable; sleep 12; echo "ok: mobile data is asked about"
-# Paused, then left: the stream closes, it comes back on return, and with nothing used everything ends.
+# Paused, then left: Play on the notification brings the sound back, the picture is there on return, and with nothing used
+# for a while (15 s here) everything ends.
 press "Pause"; sleep 3
 adb shell setprop log.tag.TiviBroIdle VERBOSE
-adb shell input keyevent KEYCODE_HOME; sleep 8
-none "paused and left" "the stream stays open with the app left"
-sleep 25; adb shell ps -A | grep -F "$PKG:helper" && fail "the helper is still there"
+adb shell input keyevent KEYCODE_HOME; sleep 5
+adb shell cmd media_session dispatch play; sleep 9
+session | grep -qE "state=(PLAYING|3)|PLAYING\(3\)" || { session; fail "play on the notification does nothing with the app left"; }
+one "played again with the app left" "no stream after play with the app left"
+adb shell am start -W -n $ACT; sleep 5
+picture 0.05 0.12 0.95 0.30 || fail "no picture after playing on from the notification"
+press "Pause"; sleep 3; adb shell input keyevent KEYCODE_HOME; sleep 40
+none "paused, left and not used" "the stream stays open when not used"
+adb shell ps -A | grep -F "$PKG:helper" && fail "the helper is still there"
 echo "ok: ended when not used"
 adb shell setprop log.tag.TiviBroIdle INFO
 adb shell am start -W -n $ACT; sleep 20; shot 14-again

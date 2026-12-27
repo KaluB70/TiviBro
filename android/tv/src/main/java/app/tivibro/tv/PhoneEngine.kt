@@ -151,9 +151,12 @@ object PhoneEngine {
     }
     private val idle = Runnable {
         val app = web?.context ?: return@Runnable
-        if (activity != null || away) return@Runnable
+        if (activity != null || (away && (_play.value.playing || _play.value.buffering))) return@Runnable
         Log.i(TAG, "not used for a while: ended")
+        away = false
+        main.removeCallbacks(look)
         dropPage()
+        if (bound) { try { app.unbindService(link) } catch (e: Exception) {}; bound = false }
         HelperService.end(app)
     }
 
@@ -164,9 +167,25 @@ object PhoneEngine {
 
     /** A button of TiviBro's remote, from the notification, the lock screen or headphones. */
     fun press(key: String) {
+        // Play on the notification of a channel paused before the app was left: the page wakes, and goes on by itself.
+        if (activity == null && !away && web != null) { wake(); if (key == "playpause") return }
         val k = JSONObject.quote(key)
         web?.evaluateJavascript(if (key == "last") "window.Views&&Views.runAction('last','player')" else "window.UI&&UI.press($k)", null)
         look(400)
+    }
+
+    // The sound again with the app left: the page as if in view, the helper held.
+    private fun wake() {
+        val app = web?.context ?: return
+        away = true
+        main.removeCallbacks(idle)
+        val gone = !HelperService.alive(app)
+        begin(app)
+        if (!bound) bound = try { app.bindService(Intent(app, HelperService::class.java), link, Context.BIND_AUTO_CREATE or Context.BIND_IMPORTANT) } catch (e: Exception) { false }
+        box?.video(false)
+        if (gone) web?.reload()
+        web?.onResume()
+        look(300)
     }
 
     /** Back or forward by seconds, to a place in [time], and back to live. */
@@ -329,6 +348,8 @@ object PhoneEngine {
         if ((now.on || now.open) && activity != null && !PhonePlayService.running) PhonePlayService.start(app)
         // The sound stopped for good with the app left (Stop on the lock screen): nothing keeps running.
         if (away && !now.on && !now.open) letGo(app)
+        // Paused on the lock screen: not kept for ever either.
+        else if (away) { main.removeCallbacks(idle); if (!now.playing && !now.buffering) main.postDelayed(idle, IDLE) }
     }
 
     /* What the page has on and the message it shows over the picture when a channel doesn't play (phone.js brief): only on
