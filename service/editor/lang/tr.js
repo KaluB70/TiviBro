@@ -2582,5 +2582,10 @@ I18n.add('tr', {
   "Couldn't pair with the TV": "TV ile eşleştirilemedi",
   "That game isn't on the TV's Sports any more.  Pull to refresh.": "Bu maç artık TV'nin Spor bölümünde değil.  Yenilemek için aşağı çekin.",
   "Unknown My media request": "Bilinmeyen Medyam isteği",
-  "To open TiviBro from the phone, allow Display over other apps for TiviBro in the box's settings.": "TiviBro'yu telefondan açmak için cihazın ayarlarında TiviBro için \"Diğer uygulamaların üzerinde göster\" iznini verin."
+  "To open TiviBro from the phone, allow Display over other apps for TiviBro in the box's settings.": "TiviBro'yu telefondan açmak için cihazın ayarlarında TiviBro için \"Diğer uygulamaların üzerinde göster\" iznini verin.",
+  "This phone": "Bu telefon",
+  "Watch on this phone": "Bu telefonda izle",
+  "Full screen": "Tam ekran",
+  "Leave full screen": "Tam ekrandan çık",
+  "TiviBro didn't start on this phone.  Close the app and open it again.": "TiviBro bu telefonda başlamadı.  Uygulamayı kapatıp yeniden aç."
 });

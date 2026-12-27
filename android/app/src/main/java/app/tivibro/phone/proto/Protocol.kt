@@ -92,11 +92,13 @@ data class Tv(
     val bleRegistered: Boolean = false,
     /** An Android TV box (its remote has Menu and a star button, no colour buttons), not an LG TV. */
     val box: Boolean = false,
+    /** TiviBro on this phone itself (local/Local.kt), not a TV. */
+    val local: Boolean = false,
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("id", id).put("name", name).put("host", host).put("port", port).put("phone", phoneId)
         .put("key", b64(key)).put("offset", offset).put("model", model).put("mac", mac).put("macs", org.json.JSONArray(macs)).put("version", version).put("added", added)
-        .put("bt", bt).put("bleRegistered", bleRegistered).put("box", box)
+        .put("bt", bt).put("bleRegistered", bleRegistered).put("box", box).put("local", local)
 
     companion object {
         fun fromJson(j: JSONObject) = Tv(
@@ -104,7 +106,7 @@ data class Tv(
             phoneId = j.getString("phone"), key = unb64(j.getString("key")), offset = j.optLong("offset", 0),
             model = j.optString("model", ""), mac = j.optString("mac", ""), macs = macList(j.optJSONArray("macs")), version = j.optString("version", ""), added = j.optLong("added", 0),
             bt = j.optString("bt", "").takeIf { BleWake.isAddress(it) }.orEmpty(), bleRegistered = j.optBoolean("bleRegistered", false),
-            box = j.optBoolean("box", false),
+            box = j.optBoolean("box", false), local = j.optBoolean("local", false),
         )
 
         fun macList(a: org.json.JSONArray?): List<String> =

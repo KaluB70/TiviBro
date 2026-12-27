@@ -119,7 +119,9 @@ class MainActivity : ComponentActivity() {
         } catch (e: Exception) { android.util.Log.w("TiviBro", "could not open the TV face", e); false }
     }
 
-    override fun onStop() { super.onStop(); android.util.Log.i("TiviBroBack", "stopped, finishing=$isFinishing") }
+    // TiviBro on this phone, once it has been opened: running while the app is on screen (local/Local.kt).
+    override fun onStart() { super.onStart(); if (model.localOn) model.watchHere(this) }
+    override fun onStop() { app.tivibro.phone.local.Local.engine?.stop(this); super.onStop(); android.util.Log.i("TiviBroBack", "stopped, finishing=$isFinishing") }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -237,6 +239,14 @@ private fun App(model: AppModel, link: MutableStateFlow<String?>, shared: Mutabl
         } else model.wake(id)
     }
 
+    // TiviBro starting on this phone for the first time (it unpacks itself): said over the home screen until it is up.
+    var starting by remember { mutableStateOf(false) }
+    if (starting) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { }, title = { Text(tr("Watch on this phone")) },
+        text = { androidx.compose.material3.LinearProgressIndicator() },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { starting = false }) { Text(tr("Close")) } },
+    )
+
     fun scan() {
         val opts = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).enableAutoZoom().build()
         GmsBarcodeScanning.getClient(ctx, opts).startScan()
@@ -271,6 +281,11 @@ private fun App(model: AppModel, link: MutableStateFlow<String?>, shared: Mutabl
                 onSetup = { id -> nav.navigate("setup/$id") },
                 bleLog = { model.bleLog() },
                 onBleListen = { model.bleListen(it) },
+                onHere = if (app.tivibro.phone.local.Local.engine == null || tvs.any { it.tv.local }) null else ({
+                    app.tivibro.phone.ui.activityOf(ctx)?.let { a -> starting = true; model.watchHere(a) { id, fresh -> starting = false; nav.navigate(if (fresh) "setup/$id" else tvAt(id, "Channels")) } }
+                    Unit
+                }),
+                onShown = { id -> if (model.tv(id)?.local == true) app.tivibro.phone.ui.activityOf(ctx)?.let { model.watchHere(it) } },
             )
         }
         composable("reminders/{id}") { e ->
@@ -357,6 +372,7 @@ private fun App(model: AppModel, link: MutableStateFlow<String?>, shared: Mutabl
             val note by model.lineupNote.collectAsStateWithLifecycle()
             val vol by model.volume.collectAsStateWithLifecycle()
             // What the TV shows, followed while this screen is on screen.
+            LaunchedEffect(id) { if (tv.local && !model.localOn) app.tivibro.phone.ui.activityOf(ctx)?.let { model.watchHere(it) } }
             LaunchedEffect(id, lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { model.watchState(id) } }
             TvScreen(
                 model = model, id = id,
@@ -392,6 +408,14 @@ private fun App(model: AppModel, link: MutableStateFlow<String?>, shared: Mutabl
         }
     }
     } }
+
+    // This phone's own picture across the whole screen, over whatever screen is open.
+    val localFull by model.localFull.collectAsStateWithLifecycle()
+    val here = tvs.firstOrNull { it.tv.local }?.tv?.id
+    if (localFull && here != null) {
+        val now by model.nowState.collectAsStateWithLifecycle()
+        app.tivibro.phone.ui.LocalFull(model, now) { model.key(here, it) }
+    }
 
     // A Dropbox sign-in under way (started in Settings > My media > Add media): over whatever screen is open,
     // since Android may have recreated the app while the browser was open.  Added: show that TV's My media.

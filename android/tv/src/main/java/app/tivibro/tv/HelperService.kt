@@ -26,15 +26,17 @@ class HelperService : Service() {
     override fun onRebind(intent: Intent?) { front = true; noteScreen() }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        foreground()
+        /* On a phone it runs only while the app is open: no notification that stays, and Android may end it later.
+           Bound and started from the app's own screen, so it needs no foreground service. */
+        if (!onPhone(this)) foreground()
         if (!started) {
             started = true
             watchScreen()
             Thread({ run() }, "tivibro-helper").start()
             // Recordings on a box that sleeps (RecWake): boot.json looked at every 10 seconds.
-            Thread({ while (true) { try { RecWake.check(applicationContext, dataDir(this)) } catch (e: Exception) {}; try { noteScreen() } catch (e: Exception) {}; Thread.sleep(10_000) } }, "tivibro-recwake").apply { isDaemon = true }.start()
+            Thread({ while (true) { try { if (!onPhone(this)) RecWake.check(applicationContext, dataDir(this)) } catch (e: Exception) {}; try { noteScreen() } catch (e: Exception) {}; Thread.sleep(10_000) } }, "tivibro-recwake").apply { isDaemon = true }.start()
         }
-        return START_STICKY
+        return if (onPhone(this)) START_NOT_STICKY else START_STICKY
     }
 
     private var wakeWatch: android.os.FileObserver? = null
@@ -116,6 +118,7 @@ class HelperService : Service() {
     }
 
     private fun openTiviBro() {
+        if (onPhone(this)) return
         try {
             startActivity(Intent(this, TvActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             Log.i(TAG, "opened by the phone app")
@@ -139,6 +142,7 @@ class HelperService : Service() {
             Os.setenv("TIVIBRO_MODEL", "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}", true)
             // The box's name as its owner set it (Settings > Device name: "Living room Shield"), for the phone app's TV list.
             Os.setenv("TIVIBRO_NAME", boxName(), true)
+            if (onPhone(this)) Os.setenv("TIVIBRO_LOCAL", "1", true)      // android.js: only this phone's own app
             Os.setenv("TMPDIR", cacheDir.absolutePath, true)
             // The converter and the SMB reader, unpacked by Android with the app's native libraries (bundleTools in
             // build.gradle.kts): the helper runs them from there, as on a TV it runs its unpacked copies.
@@ -211,6 +215,27 @@ class HelperService : Service() {
 
         /** The ready file: { port, ctl, key, node } once the helper listens. */
         fun readyFile(c: Context): File = File(dataDir(c), "helper-ready.json")
+
+        /** Starts the helper if it isn't running; a ready file left by one that ended is thrown away first.  Safe to call
+         *  again: TvActivity does as it opens, and the page when it has loaded (net.js). */
+        fun begin(c: Context) {
+            if (!alive(c)) readyFile(c).delete()
+            c.startService(Intent(c, HelperService::class.java))
+        }
+        /** Whether the helper's process (":helper") runs now. */
+        fun alive(c: Context): Boolean {
+            val am = c.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+            return am.runningAppProcesses?.any { it.processName == c.packageName + ":helper" } == true
+        }
+
+        /** A phone or tablet, not a TV or box: the same test the app's start makes (MainActivity.toTvFace). */
+        fun onPhone(c: Context): Boolean {
+            val pm = c.packageManager
+            val ui = c.getSystemService(Context.UI_MODE_SERVICE) as? android.app.UiModeManager
+            return ui?.currentModeType != android.content.res.Configuration.UI_MODE_TYPE_TELEVISION &&
+                !pm.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK) &&
+                pm.hasSystemFeature(android.content.pm.PackageManager.FEATURE_TOUCHSCREEN)
+        }
 
         /* The helper's files (assets/helper) copied to the app's folder, where Node can read them.  Copied again
            only when the app was installed or updated since the last copy (its install time is the stamp). */

@@ -2588,5 +2588,10 @@ I18n.add('pt-BR', {
   "Couldn't pair with the TV": "Não foi possível parear com a TV",
   "That game isn't on the TV's Sports any more.  Pull to refresh.": "Esse jogo não está mais em Esportes na TV.  Puxe para atualizar.",
   "Unknown My media request": "Solicitação desconhecida de Minhas mídias",
-  "To open TiviBro from the phone, allow Display over other apps for TiviBro in the box's settings.": "Para abrir o TiviBro pelo celular, permita \"Sobrepor a outros apps\" para o TiviBro nas configurações da box."
+  "To open TiviBro from the phone, allow Display over other apps for TiviBro in the box's settings.": "Para abrir o TiviBro pelo celular, permita \"Sobrepor a outros apps\" para o TiviBro nas configurações da box.",
+  "This phone": "Este celular",
+  "Watch on this phone": "Assistir neste celular",
+  "Full screen": "Tela cheia",
+  "Leave full screen": "Sair da tela cheia",
+  "TiviBro didn't start on this phone.  Close the app and open it again.": "O TiviBro não iniciou neste celular.  Feche o app e abra de novo."
 });

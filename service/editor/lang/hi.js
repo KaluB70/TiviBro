@@ -2582,5 +2582,10 @@ I18n.add('hi', {
   "Couldn't pair with the TV": "TV से पेयर नहीं हो सका",
   "That game isn't on the TV's Sports any more.  Pull to refresh.": "वह गेम अब TV के स्पोर्ट्स में नहीं है।  रीफ़्रेश करने के लिए नीचे खींचें।",
   "Unknown My media request": "मेरा मीडिया का अज्ञात अनुरोध",
-  "To open TiviBro from the phone, allow Display over other apps for TiviBro in the box's settings.": "फ़ोन से TiviBro खोलने के लिए, बॉक्स की सेटिंग में TiviBro के लिए \"दूसरे ऐप्लिकेशन के ऊपर दिखाएं\" की अनुमति दें।"
+  "To open TiviBro from the phone, allow Display over other apps for TiviBro in the box's settings.": "फ़ोन से TiviBro खोलने के लिए, बॉक्स की सेटिंग में TiviBro के लिए \"दूसरे ऐप्लिकेशन के ऊपर दिखाएं\" की अनुमति दें।",
+  "This phone": "यह फ़ोन",
+  "Watch on this phone": "इस फ़ोन पर देखें",
+  "Full screen": "पूरी स्क्रीन",
+  "Leave full screen": "पूरी स्क्रीन से बाहर निकलें",
+  "TiviBro didn't start on this phone.  Close the app and open it again.": "TiviBro इस फ़ोन पर शुरू नहीं हुआ।  ऐप बंद करके फिर से खोलें।"
 });

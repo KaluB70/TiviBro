@@ -16,6 +16,10 @@ import app.tivibro.phone.ble.BleWatcher
 import app.tivibro.phone.ble.WakeLog
 import app.tivibro.phone.proto.TvSeen
 import app.tivibro.phone.data.BackupStore
+import app.tivibro.phone.local.Local
+import app.tivibro.phone.local.LocalEngine
+import app.tivibro.phone.local.LocalHelper
+import app.tivibro.phone.proto.http
 import app.tivibro.phone.data.BackupTools
 import app.tivibro.phone.data.EditorCopies
 import app.tivibro.phone.data.SavedBackup
@@ -197,7 +201,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         val list = _tvs.value
         if (list.isEmpty()) return@launch
         val off = mutableListOf<Tv>()
-        list.forEach { u -> if (!check(u.tv)) off += u.tv }
+        list.forEach { u -> if (!check(u.tv) && !u.tv.local) off += u.tv }
         if (off.isNotEmpty()) {
             var seen = withContext(Dispatchers.IO) { runCatching { Discovery.find(1500) }.getOrDefault(emptyList()) }
             /* Not heard by broadcast: ask every address on this network directly, at most every two minutes, in case
@@ -217,13 +221,18 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     /** One TV: on (and whether TiviBro is open), off, or no longer paired.  True when it answered. */
     private suspend fun check(tv: Tv): Boolean = withContext(Dispatchers.IO) {
+        // This phone's own TiviBro, not opened yet since the app started: it starts when it is picked.
+        if (tv.local && Local.engine?.helper() == null) {
+            setUi(tv.id) { it.copy(power = if (localOn) Power.STARTING else Power.ON, canOff = false) }
+            return@withContext false
+        }
         try {
             val info = infoWithClock(tv)
             val was = tvsLatest(tv)
             // The TV's Bluetooth address, for Turn on over Bluetooth; another address means registering again.
             val bt = info.optString("bt", "").lowercase().takeIf { BleWake.isAddress(it) } ?: was.bt
             val t = was.copy(
-                name = info.optString("name", tv.name), model = info.optString("model", tv.model),
+                name = if (tv.local) tr("This phone") else info.optString("name", tv.name), model = info.optString("model", tv.model),
                 mac = info.optString("mac", "").ifBlank { tv.mac }, version = info.optString("version", tv.version),
                 macs = Tv.macList(info.optJSONArray("macs")).ifEmpty { tv.macs },
                 bt = bt, bleRegistered = was.bleRegistered && bt == was.bt,
@@ -262,6 +271,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                (a TV kept on Wi-Fi while off, where the helper stops answering).  Which one is told by what came before:
                a TV that was on and stops answering went to standby; one that was off and starts answering is coming on.
                Starting that never gets past starting in two minutes is standby too. */
+            if (tv.local) { setUi(tv.id) { it.copy(power = Power.STARTING, tivibroOpen = false) }; return@withContext false }
             val tvUp = LgPorts.up(tv.host)
             val now = System.currentTimeMillis()
             val prev = tvsLatestUi(tv.id)
@@ -273,6 +283,68 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             false
         }
     }
+    /* ---------- TiviBro on this phone (local/Local.kt) ---------- */
+
+    private val _full = MutableStateFlow(false)
+    /** This phone's picture fills the screen (LocalPlayer.kt LocalFull). */
+    val localFull: StateFlow<Boolean> = _full.asStateFlow()
+    fun localFull(on: Boolean) { _full.value = on }
+    /** Started since the app was opened: from then on it runs while the app is on screen. */
+    @Volatile var localOn = false; private set
+    private var localJob: Job? = null
+
+    /** Starts TiviBro on this phone and makes it one of the devices.  [then] gets its id, and whether it has no playlist
+     *  yet; nothing when it didn't start (said to the person). */
+    fun watchHere(a: android.app.Activity, then: (String, Boolean) -> Unit = { _, _ -> }) {
+        val e = Local.engine ?: return
+        localOn = true
+        e.start(a)
+        if (localJob?.isActive == true) return
+        localJob = viewModelScope.launch {
+            try {
+                val (tv, fresh) = withContext(Dispatchers.IO) { localPair(e) }
+                then(tv.id, fresh)
+            } catch (x: kotlinx.coroutines.CancellationException) { throw x }
+            catch (x: Exception) { android.util.Log.w("TiviBroPhone", "not started", x); say(tr("TiviBro didn't start on this phone.  Close the app and open it again.")) }
+        }
+    }
+
+    /* This phone paired with its own TiviBro, with no code to type: the helper's control routes are open to this app
+       (its key is in the app's own files), so the app opens the pairing itself and reads the code from the answer.
+       Paired already: only the port is looked at again.  Then waits until TiviBro says whether it has a playlist. */
+    private suspend fun localPair(e: LocalEngine): Pair<Tv, Boolean> {
+        var h = e.helper()
+        // The first start unpacks the helper, which can take a while on an older phone.
+        for (i in 0 until 240) { if (h != null && runCatching { localCtl(h!!, "status") }.isSuccess) break; delay(250); h = e.helper() }
+        val at = h ?: throw TbException("no helper")
+        val st = localCtl(at, "set", JSONObject().put("on", true))
+        val port = st.getInt("port"); val id = st.getString("id")
+        val phones = st.optJSONArray("phones")
+        val known = _tvs.value.map { it.tv }.firstOrNull { it.local }
+        val mine = known != null && known.id == id && phones != null && (0 until phones.length()).any { phones.getJSONObject(it).optString("id") == known.phoneId }
+        val tv = if (mine) known!!.copy(host = "127.0.0.1", port = port) else {
+            val code = localCtl(at, "pair", JSONObject().put("open", true)).getJSONObject("pairing").getString("code")
+            Pairing.pair("127.0.0.1", port, code, phoneName, phoneModel, id).copy(name = tr("This phone"), box = true, local = true)
+        }
+        if (known != null && known.id != tv.id) store.remove(known.id)
+        store.upsert(tv)
+        _tvs.update { l -> if (l.any { it.tv.id == tv.id }) l.map { if (it.tv.id == tv.id) it.copy(tv = tv) else it } else l.filterNot { it.tv.local } + TvUi(tv, Power.STARTING, canOff = false) }
+        for (i in 0 until 120) {
+            val info = runCatching { TvClient(tv, 4000).info() }.getOrNull()
+            if (info?.optBoolean("setup") == true) { check(tv); return tv to true }
+            if (runCatching { TvClient(tv, 4000).state(0, false).tab.isNotBlank() }.getOrDefault(false)) break
+            delay(500)
+        }
+        check(tv)
+        return tv to false
+    }
+
+    // One of the helper's control routes (service/companion.js control), as TiviBro's own page calls them.
+    private fun localCtl(h: LocalHelper, what: String, body: JSONObject? = null): JSONObject {
+        val r = http("127.0.0.1", h.port, if (body == null) "GET" else "POST", "/companion/$what", body?.toString()?.toByteArray(), mapOf("X-TiviBro-Ctl" to h.ctl))
+        return r.json?.takeIf { r.status == 200 } ?: throw TbException("companion/$what: ${r.status}")
+    }
+
     /** A TV that is on with TiviBro's connection still starting: looked at every 5 s for two minutes, not every 15. */
     private val soonFor = java.util.concurrent.ConcurrentHashMap<String, Long>()
     private fun soon(id: String) {
@@ -510,6 +582,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             if (tv.bleRegistered) runCatching { TvClient(tv, 3000).blewake("unregister", BleWaker.address(getApplication<Application>())) }
             runCatching { TvClient(tv, 3000).forget() }
         }
+        if (tv.local) { localOn = false; _full.value = false; withContext(Dispatchers.Main) { Local.engine?.stopPlay() } }
         store.remove(id)
         if (store.tileTv == id) store.tileTv = null
         backups.forget(id)
@@ -583,7 +656,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun text(id: String, t: String) = press(id) { text(t) }
     fun playOnTv(id: String, k: String, name: String) {
         val tv = tv(id) ?: return
-        presses.trySend { TvClient(tv, 5000).play(k); say(tr("Playing {x} on {y}", "x" to name, "y" to tv.name)) }
+        presses.trySend { TvClient(tv, 5000).play(k); if (!tv.local) say(tr("Playing {x} on {y}", "x" to name, "y" to tv.name)) }
     }
     /** Turn the TV off.  Turning it on again is Turn on (Wake-on-LAN or Bluetooth), as before. */
     fun turnOff(id: String) {

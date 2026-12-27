@@ -5,6 +5,10 @@ var Platform = (function () {
   'use strict';
   var A = typeof window !== 'undefined' && window.TiviBroAndroid ? window.TiviBroAndroid : null;
   var dev = null;
+  /* On a phone with nobody looking at this page (android/tv PhoneEngine): it runs hidden behind the phone app's own
+     screens, which ask it for everything.  So nothing may wait for an answer on this page, or start by itself. */
+  var phone = false;
+  try { phone = !!(A && A.phone && A.phone()); } catch (e) {}
 
   /* The Android box, from the app (TvActivity.Bridge.device): { manufacturer, model, android, sdk, memMB }.
      Empty off Android, or when the app is older than this page. */
@@ -164,7 +168,7 @@ var Platform = (function () {
   }
 
   return {
-    android: !!A, updates: updates, launchUri: launchUri, reminders: reminders, keepAwake: keepAwake, wakeScreen: wakeScreen, box: box,
+    android: !!A, phone: phone, updates: updates, launchUri: launchUri, reminders: reminders, keepAwake: keepAwake, wakeScreen: wakeScreen, box: box,
     webos: typeof PalmServiceBridge !== 'undefined',
     device: device, name: name, exit: exit, updatedAt: updatedAt, permAskedAt: permAskedAt, overlay: overlay, askOverlay: askOverlay, setBootOpen: setBootOpen, setWakeOpen: setWakeOpen, keyboard: keyboard, canListen: canListen, listen: listen, onVoice: onVoice, heard: heard,
     pip: pip, external: external, home: home, pickFile: pickFile, storage: storage, remotes: remotes, listen: listen, listening: listening, ytApps: ytApps, ytOpen: ytOpen

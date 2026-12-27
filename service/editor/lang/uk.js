@@ -2582,5 +2582,10 @@ I18n.add('uk', {
   "Couldn't pair with the TV": "Не вдалося з'єднатися з телевізором",
   "That game isn't on the TV's Sports any more.  Pull to refresh.": "Цієї гри більше немає в розділі «Спорт» на ТВ.  Потягніть, щоб оновити.",
   "Unknown My media request": "Невідомий запит у розділі «Мої медіа»",
-  "To open TiviBro from the phone, allow Display over other apps for TiviBro in the box's settings.": "Щоб відкривати TiviBro з телефона, дозвольте для TiviBro «Поверх інших додатків» у налаштуваннях приставки."
+  "To open TiviBro from the phone, allow Display over other apps for TiviBro in the box's settings.": "Щоб відкривати TiviBro з телефона, дозвольте для TiviBro «Поверх інших додатків» у налаштуваннях приставки.",
+  "This phone": "Цей телефон",
+  "Watch on this phone": "Дивитися на цьому телефоні",
+  "Full screen": "На весь екран",
+  "Leave full screen": "Вийти з повноекранного режиму",
+  "TiviBro didn't start on this phone.  Close the app and open it again.": "TiviBro не запустився на цьому телефоні.  Закрийте застосунок і відкрийте його знову."
 });

@@ -4,6 +4,8 @@
 
 <!-- Start each headline with where it applies: [All], [LG webOS], [Android TV], [Phone app] or [Website].  The release notes group by it. -->
 
+- **[Phone app] Watch on this phone (prototype)**: in the Android build that carries TiviBro itself, the phone app can also play.  **Watch on this phone** adds **This phone** beside your TVs: the same channels, guide, search and settings, with the picture on top, and full screen sideways.  It has its own playlists; **Set up** copies them from a TV.
+
 ## 0.6.0 (alpha 394, 2027-01-01)
 
 Pre-release: expect rough edges, and keep a backup before installing.

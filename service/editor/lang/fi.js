@@ -2556,5 +2556,11 @@ I18n.add('fi', {
   "Couldn't pair with the TV": "Yhteyttä TV:hen ei saatu muodostettua",
   "That game isn't on the TV's Sports any more.  Pull to refresh.": "Ottelu ei enää ole television Urheilu-näytössä.  Päivitä vetämällä alaspäin.",
   "Unknown My media request": "Tuntematon Oman median pyyntö",
-  "To open TiviBro from the phone, allow Display over other apps for TiviBro in the box's settings.": "Jotta TiviBron voi avata puhelimesta, salli boksin asetuksissa TiviBron näkyä muiden sovellusten päällä."
+  "To open TiviBro from the phone, allow Display over other apps for TiviBro in the box's settings.": "Jotta TiviBron voi avata puhelimesta, salli boksin asetuksissa TiviBron näkyä muiden sovellusten päällä.",
+  "Ready": "Valmis",
+  "This phone": "Tämä puhelin",
+  "Watch on this phone": "Katso tällä puhelimella",
+  "Full screen": "Koko näyttö",
+  "Leave full screen": "Poistu koko näytöstä",
+  "TiviBro didn't start on this phone.  Close the app and open it again.": "TiviBro ei käynnistynyt tällä puhelimella.  Sulje sovellus ja avaa se uudelleen."
 });

@@ -154,7 +154,8 @@ var Profiles = (function () {
   }
   function close() { if (!who) return; var w = who; who = null; if (w.el.parentNode) w.el.parentNode.removeChild(w.el); UI.setHandler(w.prev); }
   // Who's watching is due at a start: profiles on, and it's turned on or the profile in use has a PIN.
-  function due() { return on() && (S().profileAsk !== false || !!current().pin); }
+  // Not on a phone: the page is hidden there, so the question could never be answered.
+  function due() { return on() && !(typeof Platform !== 'undefined' && Platform.phone) && (S().profileAsk !== false || !!current().pin); }
   /* At start (app.js, before the last channel plays): Who's watching once, when due().  True when it asked (then() runs
      after the pick). */
   function atStart(then) {
