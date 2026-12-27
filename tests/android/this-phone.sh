@@ -10,7 +10,13 @@ shot() { adb exec-out screencap -p > "$OUT/$1.png"; echo "shot $1"; }
 fail() { echo "FAIL $1"; shot fail; adb logcat -d > "$OUT/logcat.txt"; grep -E "TiviBro|chromium|AndroidRuntime|nodejs" "$OUT/logcat.txt" | tail -80; exit 1; }
 # The centre of the first element with this text or description, or nothing.
 find_text() {
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1
+  # A dump that fails (Android waits for the screen to be still) must not leave the last one to be read again.
+  local i r
+  for i in 1 2 3; do
+    adb shell rm -f /sdcard/ui.xml; rm -f "$OUT/ui.xml" "$OUT/ui.xml.txt"
+    r=$(adb shell uiautomator dump /sdcard/ui.xml 2>&1); adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1 && break
+    echo "dump: $r" >&2
+  done
   # TiviBro's own page runs hidden behind the app (PhoneEngine): what is in a WebView isn't on the screen.
   python3 - "$1" "$OUT/ui.xml" <<'PY'
 import re,sys
@@ -77,8 +83,9 @@ tap "Add to the TV"
 await "Done" 90 || fail "the playlist was not added"
 shot 3-added
 tap "Done"
-for i in 1 2 3; do [ -n "$(find_text "Channels")" ] && break; adb shell input keyevent KEYCODE_BACK; sleep 3; done
-shot 4-home
+# Back from the set-up screen to the home screen, with This phone's card on it.
+sleep 2; [ -n "$(find_text "Set up This phone")" ] && adb shell input keyevent KEYCODE_BACK
+sleep 4; shot 4-home
 tap "Channels"
 sleep 8; shot 5-channels
 find_text x >/dev/null
