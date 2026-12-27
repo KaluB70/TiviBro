@@ -33,6 +33,8 @@ interface LocalEngine {
     /** TiviBro runs behind this activity's screen from now until [stop].  Safe to call again. */
     fun start(a: Activity)
     fun stop(a: Activity)
+    /** The activity is closed for good. */
+    fun closed(a: Activity)
     /** Null until the helper is up. */
     fun helper(): LocalHelper?
     /** The picture put into a view of the app's, or taken out of it again. */

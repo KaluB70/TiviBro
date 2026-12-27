@@ -129,6 +129,7 @@ class MainActivity : ComponentActivity() {
 
     // TiviBro on this phone, once it has been opened: running while the app is on screen (local/Local.kt).
     override fun onStart() { super.onStart(); if (model.localOn) model.watchHere(this) }
+    override fun onDestroy() { app.tivibro.phone.local.Local.engine?.closed(this); super.onDestroy() }
     override fun onStop() { app.tivibro.phone.local.Local.engine?.stop(this); super.onStop(); android.util.Log.i("TiviBroBack", "stopped, finishing=$isFinishing") }
 
     /* ---------- picture in picture: this phone's picture goes on as a small window when the app is left ---------- */

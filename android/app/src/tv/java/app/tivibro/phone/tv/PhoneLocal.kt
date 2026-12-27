@@ -34,6 +34,7 @@ class PhoneLocal : LocalEngine {
     override fun live() = PhoneEngine.live()
     override fun start(a: Activity) { app = a.applicationContext; PhoneEngine.start(a) }
     override fun stop(a: Activity) = PhoneEngine.stop(a)
+    override fun closed(a: Activity) = PhoneEngine.closed(a)
     override fun helper(): LocalHelper? = app?.let { PhoneEngine.helper(it) }?.let { j -> j.optInt("port").takeIf { it > 0 }?.let { LocalHelper(it, j.optString("ctl")) } }
     override fun show(into: FrameLayout) = PhoneEngine.show(into)
     override fun hide(from: FrameLayout) = PhoneEngine.hide(from)
