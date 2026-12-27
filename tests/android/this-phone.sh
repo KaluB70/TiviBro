@@ -73,6 +73,8 @@ press() {
 sleep 20
 adb install -r "$APK" || exit 1
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
+# Android's own "Viewing full screen" hint, shown once, would take the first Back.
+adb shell settings put secure immersive_mode_confirmations confirmed
 adb logcat -c
 adb shell am start -W -n $ACT
 await "Watch on this phone" || fail "no Watch on this phone on the first screen"
