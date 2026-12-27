@@ -4,7 +4,7 @@
 # app left (the stream closes) and opened again (it comes back), and Stop.  Fails when one of them doesn't happen.
 #   bash tests/android/this-phone.sh <debug apk with the TV face> <out dir>
 set -uo pipefail
-APK=$1; OUT=$2; PKG=app.tivibro.phone.debug; ACT=$PKG/app.tivibro.phone.MainActivity
+APK=$1; OUT=$2; PKG=${PKG:-app.tivibro.phone.debug}; ACT=$PKG/app.tivibro.phone.MainActivity
 mkdir -p "$OUT"
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; echo "shot $1"; }
 fail() { echo "FAIL $1"; shot fail; adb logcat -d > "$OUT/logcat.txt"; grep -E "TiviBro|chromium|AndroidRuntime|nodejs" "$OUT/logcat.txt" | tail -80; exit 1; }
