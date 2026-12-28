@@ -2610,5 +2610,11 @@ I18n.add('hr', {
   "TiviBro is busy, for example loading a big playlist.  Try again when it's done.": "TiviBro je zauzet, na primjer učitava veliku playlistu.  Pokušajte ponovno kad završi.",
   "Watching TV can use several gigabytes an hour.": "Gledanje televizije može potrošiti nekoliko gigabajta na sat.",
   "Your TVs stay.  The playlists on this phone are kept for the next time you watch here.": "Vaši TV-i ostaju.  Playliste na ovom telefonu čuvaju se za sljedeći put kad budete gledali ovdje.",
-  "{x} has no playlist yet.  Pick how to set it up.": "{x} još nema playlistu.  Odaberite kako ga postaviti."
+  "{x} has no playlist yet.  Pick how to set it up.": "{x} još nema playlistu.  Odaberite kako ga postaviti.",
+  "Added to Favorites": "Dodano u favorite",
+  "Don't ask again": "Ne pitaj ponovno",
+  "Hide this channel": "Sakrij ovaj kanal",
+  "Reminder set for {x}": "Podsjetnik postavljen za {x}",
+  "Reminder set for {x} on {y}": "Podsjetnik postavljen za {x} dana {y}",
+  "Resume": "Nastavi"
 });

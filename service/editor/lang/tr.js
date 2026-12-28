@@ -2610,5 +2610,11 @@ I18n.add('tr', {
   "TiviBro is busy, for example loading a big playlist.  Try again when it's done.": "TiviBro meşgul, örneğin büyük bir oynatma listesi yüklüyor.  Bitince tekrar dene.",
   "Watching TV can use several gigabytes an hour.": "TV izlemek saatte birkaç gigabayt harcayabilir.",
   "Your TVs stay.  The playlists on this phone are kept for the next time you watch here.": "TV'lerin kalır.  Bu telefondaki oynatma listeleri, burada bir daha izlediğinde kullanman için saklanır.",
-  "{x} has no playlist yet.  Pick how to set it up.": "{x} cihazında henüz oynatma listesi yok.  Nasıl kurulacağını seç."
+  "{x} has no playlist yet.  Pick how to set it up.": "{x} cihazında henüz oynatma listesi yok.  Nasıl kurulacağını seç.",
+  "Added to Favorites": "Favorilere eklendi",
+  "Don't ask again": "Bir daha sorma",
+  "Hide this channel": "Bu kanalı gizle",
+  "Reminder set for {x}": "Hatırlatıcı ayarlandı: {x}",
+  "Reminder set for {x} on {y}": "Hatırlatıcı ayarlandı: {x}, {y}",
+  "Resume": "Devam et"
 });

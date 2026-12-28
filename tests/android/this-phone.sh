@@ -66,7 +66,8 @@ picture() { for i in $(seq 1 15); do moving "$@" && return 0; sleep 2; done; ret
 press() {
   local i w=""
   local at=${2:-540 430}         # a part of the picture with no button on it
-  for i in 1 2 3 4; do w=$(find_text "$1"); [ -n "$w" ] && break; adb shell input tap $at; sleep 1; done
+  # The wait grows, so the taps fall out of step with the buttons' own four seconds.
+  for i in 1 2 3 4 5 6 7 8; do w=$(find_text "$1"); [ -n "$w" ] && break; adb shell input tap $at; sleep 0.$i; done
   [ -n "$w" ] || fail "no $1 button"
   sleep 6; adb shell "input tap $at; sleep 0.5; input tap $w"
 }
