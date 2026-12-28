@@ -4,7 +4,7 @@
 
 <!-- Start each headline with where it applies: [All], [LG webOS], [Android TV], [Phone app] or [Website].  The release notes group by it. -->
 
-- **[Phone app] Watch on this phone**: in the Android build that carries TiviBro itself, the phone app can also play.  **Watch on this phone** adds **This phone** beside your TVs: the same channels, guide, search and settings, with the picture on top, and full screen sideways.  Leave the app and the picture goes on in a small window; lock the phone, or choose **Audio only**, and the sound goes on, with buttons on the lock screen.  It asks before it plays over mobile data, and asks for profiles' PINs.  It has its own playlists; **Set up** copies them from a TV.
+- **[Phone app] Watch on this phone**: in the Android build that carries TiviBro itself, the phone app can also play.  **Watch on this phone** adds **This phone** beside your TVs: the same channels, guide, search and settings, with the picture on top, and full screen sideways.  Leave the app and the picture goes on in a small window; lock the phone, or choose **Audio only**, and the sound goes on, with buttons on the lock screen.  The player has pause, skip, a bar to drag, subtitles, the last channel, the channel list and the TV's quick buttons.  It asks before it plays over mobile data, and asks for profiles' PINs.  It has its own playlists; **Set up** copies them from a TV.
 - **[Phone app] Set up no longer shows after a restore**: the home screen went on offering it until TiviBro had restarted.
 
 ## 0.6.0 (alpha 394, 2027-01-01)
