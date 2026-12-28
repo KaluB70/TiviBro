@@ -154,20 +154,20 @@ var Profiles = (function () {
     UI.setHandler(keys);
   }
   /* The same question on a phone, where this page is hidden: as a menu, which the phone app shows (ui.js asked).  It
-     stays until someone is picked, PIN and all: a menu that took its place, or a wrong PIN, brings it back (again). */
-  var here = null;
+     stays until someone is picked, PIN and all: a menu that took its place, or a wrong PIN, brings it back (again).
+     Kept in who like the screen, so open, relock and close know of it; ask instead of an element. */
   function chooseHere(done) {
-    here = function () {
+    who = { ask: function () {
       UI.menu('Who\'s watching?', all().map(function (p) {
         return { label: RAW(p.name), sub: p.kids ? 'Kids' : '', current: p.id === current().id, action: function () {
-          switchTo(p.id, function () { here = null; if (done) done(); }, { always: true, cancel: function () { setTimeout(again, 0); } });
+          switchTo(p.id, function () { who = null; if (done) done(); }, { always: true, cancel: function () { setTimeout(again, 0); } });
         } };
       }), function () { setTimeout(again, 0); });
-    };
-    here();
+    } };
+    who.ask();
   }
-  function again() { if (here && !UI.modalOpen) here(); }
-  function close() { if (!who) return; var w = who; who = null; if (w.el.parentNode) w.el.parentNode.removeChild(w.el); UI.setHandler(w.prev); }
+  function again() { if (who && who.ask && !UI.modalOpen) who.ask(); }
+  function close() { if (!who) return; var w = who; who = null; if (w.ask) return; if (w.el.parentNode) w.el.parentNode.removeChild(w.el); UI.setHandler(w.prev); }
   // Who's watching is due at a start: profiles on, and it's turned on or the profile in use has a PIN.
   function due() { return on() && (S().profileAsk !== false || !!current().pin); }
   /* At start (app.js, before the last channel plays): Who's watching once, when due().  True when it asked (then() runs
@@ -184,7 +184,7 @@ var Profiles = (function () {
      otherwise.  then(same) after the pick; same: the profile in use was picked again.  True when it asked. */
   var AWAY_PIN = 5000, AWAY = 60000;
   function relock(awayMs, then) {
-    if (who || here || !due() || awayMs < (current().pin ? AWAY_PIN : AWAY)) return false;
+    if (who || !due() || awayMs < (current().pin ? AWAY_PIN : AWAY)) return false;
     var was = current().id;
     if (typeof Log !== 'undefined') Log.info('profiles', 'Back after ' + Math.round(awayMs / 1000) + ' s away: Who\'s watching');
     choose(function () { if (then) then(current().id === was); });
@@ -259,8 +259,9 @@ var Profiles = (function () {
   return {
     COLOURS: COLOURS, COLOUR_NAMES: COLOUR_NAMES, KID_TABS: KID_TABS, MAX: MAX,
     on: on, all: all, byId: byId, current: current, kids: kids, allow: allow, tabOk: tabOk, catOk: catOk,
-    switchTo: switchTo, choose: choose, asAdmin: asAdmin, atStart: atStart, relock: relock, close: close, get open() { return !!who || !!here; }, again: again,
+    switchTo: switchTo, choose: choose, asAdmin: asAdmin, atStart: atStart, relock: relock, close: close, get open() { return !!who; },
     add: add, rename: rename, setColour: setColour, setPin: setPin, clearPin: clearPin, remove: remove, setAllow: setAllow,
+    again: again,
     _test: { swapLook: swapLook, hash: hash }
   };
 })();

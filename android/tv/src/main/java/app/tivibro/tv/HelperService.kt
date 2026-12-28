@@ -219,9 +219,25 @@ class HelperService : Service() {
         /** Starts the helper if it isn't running; a ready file left by one that ended is thrown away first.  Safe to call
          *  again: TvActivity does as it opens, and the page when it has loaded (net.js). */
         fun begin(c: Context) {
-            if (!alive(c)) readyFile(c).delete()
+            val am = c.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+            val alive = am.runningAppProcesses?.any { it.processName == c.packageName + ":helper" } == true
+            if (!alive) readyFile(c).delete()
             c.startService(Intent(c, HelperService::class.java))
         }
+
+        /* The helper's files (assets/helper) copied to the app's folder, where Node can read them.  Copied again
+           only when the app was installed or updated since the last copy (its install time is the stamp). */
+        fun unpack(c: Context): File {
+            val dir = File(c.filesDir, "helper-code")
+            val stamp = File(dir, ".stamp")
+            val now = c.packageManager.getPackageInfo(c.packageName, 0).lastUpdateTime.toString()
+            if (stamp.exists() && stamp.readText() == now) return dir
+            dir.deleteRecursively()
+            copyAssets(c, "helper", dir)
+            stamp.writeText(now)
+            return dir
+        }
+
         /** Whether the helper's process (":helper") runs now. */
         fun alive(c: Context): Boolean {
             val am = c.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
@@ -243,19 +259,6 @@ class HelperService : Service() {
             return ui?.currentModeType != android.content.res.Configuration.UI_MODE_TYPE_TELEVISION &&
                 !pm.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK) &&
                 pm.hasSystemFeature(android.content.pm.PackageManager.FEATURE_TOUCHSCREEN)
-        }
-
-        /* The helper's files (assets/helper) copied to the app's folder, where Node can read them.  Copied again
-           only when the app was installed or updated since the last copy (its install time is the stamp). */
-        fun unpack(c: Context): File {
-            val dir = File(c.filesDir, "helper-code")
-            val stamp = File(dir, ".stamp")
-            val now = c.packageManager.getPackageInfo(c.packageName, 0).lastUpdateTime.toString()
-            if (stamp.exists() && stamp.readText() == now) return dir
-            dir.deleteRecursively()
-            copyAssets(c, "helper", dir)
-            stamp.writeText(now)
-            return dir
         }
 
         // A folder of assets, with what's inside it, to a folder on disk.
