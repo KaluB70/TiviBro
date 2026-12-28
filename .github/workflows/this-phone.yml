@@ -72,6 +72,10 @@ jobs:
           for n in sports movies kids docs music ent local intl ppv; do cp tests/mock/media/news.ts tests/mock/media/$n.ts; done
           node tests/mock/mock_provider.js > /tmp/mock.txt 2>&1 &
           sleep 2; curl -sf "http://127.0.0.1:8077/player_api.php?username=demo&password=demo" | head -c 200
+      - name: A TV to pair with
+        run: |
+          mkdir -p /tmp/comp /tmp/kv
+          COMPANION_DIR=/tmp/comp TIVIBRO_KV_DIR=/tmp/kv nohup node tests/mock/relay_dev.js > /tmp/relay.txt 2>&1 &
       - name: Watch on this phone
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d   # v2, pinned
         with:
@@ -80,7 +84,9 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: true
-          script: PKG=app.tivibro.phone.thisphone bash tests/android/this-phone.sh emulator.apk shots
+          script: |
+            PKG=app.tivibro.phone.thisphone bash tests/android/this-phone.sh emulator.apk shots
+            PKG=app.tivibro.phone.thisphone bash tests/android/this-phone-tv.sh emulator.apk shots
       - name: Keep the screenshots
         if: always()
         uses: actions/upload-artifact@v7
