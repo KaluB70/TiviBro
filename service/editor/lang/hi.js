@@ -2610,5 +2610,11 @@ I18n.add('hi', {
   "TiviBro is busy, for example loading a big playlist.  Try again when it's done.": "TiviBro व्यस्त है, जैसे कोई बड़ी प्लेलिस्ट लोड कर रहा है।  पूरा होने पर फिर से कोशिश करें।",
   "Watching TV can use several gigabytes an hour.": "TV देखने में हर घंटे कई गीगाबाइट डेटा लग सकता है।",
   "Your TVs stay.  The playlists on this phone are kept for the next time you watch here.": "आपके TV बने रहेंगे।  इस फ़ोन की प्लेलिस्ट अगली बार यहाँ देखने के लिए रखी जाएँगी।",
-  "{x} has no playlist yet.  Pick how to set it up.": "{x} पर अभी कोई प्लेलिस्ट नहीं है।  चुनें कि इसे कैसे सेट अप करना है।"
+  "{x} has no playlist yet.  Pick how to set it up.": "{x} पर अभी कोई प्लेलिस्ट नहीं है।  चुनें कि इसे कैसे सेट अप करना है।",
+  "Added to Favorites": "पसंदीदा में जोड़ा गया",
+  "Don't ask again": "दोबारा न पूछें",
+  "Hide this channel": "यह चैनल छिपाएं",
+  "Reminder set for {x}": "{x} के लिए रिमाइंडर सेट हो गया",
+  "Reminder set for {x} on {y}": "{y} को {x} के लिए रिमाइंडर सेट हो गया",
+  "Resume": "फिर शुरू करें"
 });

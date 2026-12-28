@@ -2616,5 +2616,11 @@ I18n.add('es', {
   "TiviBro is busy, for example loading a big playlist.  Try again when it's done.": "TiviBro está ocupado, por ejemplo cargando una lista grande.  Inténtalo de nuevo cuando termine.",
   "Watching TV can use several gigabytes an hour.": "Ver la tele puede gastar varios gigabytes por hora.",
   "Your TVs stay.  The playlists on this phone are kept for the next time you watch here.": "Tus televisores se quedan.  Las listas de este teléfono se guardan para la próxima vez que veas aquí.",
-  "{x} has no playlist yet.  Pick how to set it up.": "{x} todavía no tiene ninguna lista.  Elige cómo configurarlo."
+  "{x} has no playlist yet.  Pick how to set it up.": "{x} todavía no tiene ninguna lista.  Elige cómo configurarlo.",
+  "Added to Favorites": "Añadido a Favoritos",
+  "Don't ask again": "No volver a preguntar",
+  "Hide this channel": "Ocultar este canal",
+  "Reminder set for {x}": "Recordatorio para {x}",
+  "Reminder set for {x} on {y}": "Recordatorio para {x} en {y}",
+  "Resume": "Reanudar"
 });

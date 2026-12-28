@@ -2610,5 +2610,11 @@ I18n.add('nl', {
   "TiviBro is busy, for example loading a big playlist.  Try again when it's done.": "TiviBro is bezig, bijvoorbeeld met het laden van een grote afspeellijst.  Probeer het daarna opnieuw.",
   "Watching TV can use several gigabytes an hour.": "Tv-kijken kan meerdere gigabytes per uur gebruiken.",
   "Your TVs stay.  The playlists on this phone are kept for the next time you watch here.": "Je tv's blijven staan.  De afspeellijsten op deze telefoon blijven bewaard voor de volgende keer dat je hier kijkt.",
-  "{x} has no playlist yet.  Pick how to set it up.": "{x} heeft nog geen afspeellijst.  Kies hoe je het instelt."
+  "{x} has no playlist yet.  Pick how to set it up.": "{x} heeft nog geen afspeellijst.  Kies hoe je het instelt.",
+  "Added to Favorites": "Toegevoegd aan favorieten",
+  "Don't ask again": "Niet meer vragen",
+  "Hide this channel": "Verberg deze zender",
+  "Reminder set for {x}": "Herinnering ingesteld voor {x}",
+  "Reminder set for {x} on {y}": "Herinnering ingesteld voor {x} op {y}",
+  "Resume": "Hervatten"
 });

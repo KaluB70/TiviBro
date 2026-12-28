@@ -2616,5 +2616,11 @@ I18n.add('ru', {
   "TiviBro is busy, for example loading a big playlist.  Try again when it's done.": "TiviBro занят, например загружает большой плейлист.  Попробуйте ещё раз, когда он закончит.",
   "Watching TV can use several gigabytes an hour.": "Просмотр ТВ может расходовать несколько гигабайт в час.",
   "Your TVs stay.  The playlists on this phone are kept for the next time you watch here.": "Ваши телевизоры останутся.  Плейлисты на этом телефоне сохранятся до следующего просмотра здесь.",
-  "{x} has no playlist yet.  Pick how to set it up.": "На {x} пока нет плейлиста.  Выберите, как всё настроить."
+  "{x} has no playlist yet.  Pick how to set it up.": "На {x} пока нет плейлиста.  Выберите, как всё настроить.",
+  "Added to Favorites": "Добавлено в избранное",
+  "Don't ask again": "Больше не спрашивать",
+  "Hide this channel": "Скрыть этот канал",
+  "Reminder set for {x}": "Напоминание на {x}",
+  "Reminder set for {x} on {y}": "Напоминание на {x}, канал {y}",
+  "Resume": "Продолжить"
 });
