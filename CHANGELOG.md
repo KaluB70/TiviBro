@@ -4,6 +4,9 @@
 
 <!-- Start each headline with where it applies: [All], [LG webOS], [Android TV], [Phone app] or [Website].  The release notes group by it. -->
 
+- **[All] Lay out the Settings screen your way**: **Settings > Appearance > Settings screen** has how many tiles are side by side (2 to 6), space at the sides, and whether text too long for its tile scrolls, goes on more lines or is cut off.  By itself it now shows three side by side instead of four while a channel plays in the corner.
+- **[All] Long text on the Settings screen's tiles scrolls while the tile is selected**: the line under a section's name stayed cut off.
+
 ## 0.6.0 (alpha 394, 2027-01-01)
 
 Pre-release: expect rough edges, and keep a backup before installing.

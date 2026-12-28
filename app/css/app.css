@@ -405,7 +405,9 @@ body.pointer .set-preview{cursor:pointer}
 .opt .ov.mq,.opt.cyc .ov > span.mq{text-overflow:initial}
 .opt .ov .mqi{display:inline-block;white-space:nowrap}
 .sh-tile .mq,.sh-chip .mq{text-overflow:initial}
-.sh-tile .mqi,.sh-chip .mqi{display:inline-block;white-space:nowrap;font:inherit;color:inherit;min-height:0;overflow:visible}
+/* Plain words again once the tile isn't selected, so they wrap and end in "…" as before. */
+.sh-tile .mqi,.sh-chip .mqi{display:inline;white-space:inherit;font:inherit;color:inherit;min-height:0;overflow:visible}
+.sh-tile .mq .mqi,.sh-chip .mq .mqi{display:inline-block;white-space:nowrap}
 /* A value you don't change with ◀ ▶ (facts: a folder, a command, a longer translation) wraps rather than being cut off. */
 .opt:not(.cyc) .ov{white-space:normal;overflow-wrap:break-word;word-break:break-word;max-width:560px}
 .opt.focus{background:var(--raised);box-shadow:inset 6px 0 0 var(--accent)}
@@ -1962,9 +1964,19 @@ body.pal-terminal .opt.focus .ol,body.pal-terminal .set-nav.active div.on,body.p
 .sh-status.attn{background:rgba(61,220,151,.12);border-color:rgba(61,220,151,.55)}.sh-status.attn b{color:var(--ok)}
 .sh-head{font-size:20px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent-text);margin-top:6px}
 .sh-grid{display:flex;flex-wrap:wrap;margin:-10px}
-.sh-tile{display:flex;flex-direction:column;gap:10px;box-sizing:border-box;width:calc(25% - 20px);margin:10px;padding:24px 26px;border-radius:22px;background:var(--panel);border:2px solid rgba(255,255,255,.08);min-width:0}
+.sh-tile{display:flex;flex-direction:column;gap:10px;box-sizing:border-box;width:calc(var(--shw) - 20px);margin:10px;padding:24px 26px;border-radius:22px;background:var(--panel);border:2px solid rgba(255,255,255,.08);min-width:0}
 /* Servers and storage: two tiles wide, first in Library. */
-.sh-tile.wide{width:calc(50% - 20px)}
+.sh-tile.wide{width:calc(var(--shw) * 2 - 20px)}
+/* A tile's width with its margins (settings.js homeLook): four side by side, three with less room, or the number chosen. */
+.set-home{--shw:25%}
+.set-home.side-a,.set-home.side-b,#viewSettings.pip.home .set-home{--shw:33.333%}
+/* Space at the sides; the corner picture needs the right one, so not with it there. */
+#viewSettings:not(.pip) .set-home.side-a{padding-left:158px;padding-right:164px}
+#viewSettings:not(.pip) .set-home.side-b{padding-left:298px;padding-right:304px}
+/* Long text on the tiles: a name of more than two lines scrolls on one (mq1), or everything is shown (wrap). */
+.sh-tile b.mq1{display:block;white-space:nowrap}
+.set-home.wrap .sh-tile b{display:block;overflow:visible}
+.set-home.wrap .sh-tile span{white-space:normal;overflow:visible;overflow-wrap:break-word;word-break:break-word}
 /* A section's name wraps onto a second line rather than being cut (Dec 2: "Playlists and acc..." with bigger text or the preview window). */
 .sh-tile b{font-size:29px;font-weight:700;line-height:1.15;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere;hyphens:auto}
 .sh-tile span{font-size:20px;color:var(--muted);min-height:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
