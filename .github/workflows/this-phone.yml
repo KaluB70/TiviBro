@@ -70,7 +70,8 @@ jobs:
           ffmpeg -hide_banner -loglevel error -y -f lavfi -i testsrc2=s=960x540:r=25:d=120 -f lavfi -i sine=440:r=48000 -t 120 \
             -c:v libx264 -preset ultrafast -profile:v main -pix_fmt yuv420p -g 50 -b:v 1200k -c:a aac -b:a 64k -f mpegts tests/mock/media/news.ts
           for n in sports movies kids docs music ent local intl ppv; do cp tests/mock/media/news.ts tests/mock/media/$n.ts; done
-          node tests/mock/mock_provider.js > /tmp/mock.txt 2>&1 &
+          ffmpeg -hide_banner -loglevel error -y -i tests/mock/media/news.ts -c copy -bsf:a aac_adtstoasc -movflags +faststart tests/mock/media/movie.mp4
+          MOCK_MOVIE_WAIT=9000 node tests/mock/mock_provider.js > /tmp/mock.txt 2>&1 &
           sleep 2; curl -sf "http://127.0.0.1:8077/player_api.php?username=demo&password=demo" | head -c 200
       - name: A TV to pair with
         run: |

@@ -51,10 +51,10 @@ import org.json.JSONObject
  * one thing read from the bridge's own thread.
  *
  * On a phone ([phone], PhoneEngine) the page is hidden, so the picture fills [root] at its own shape wherever the phone
- * app shows that, instead of following the page; [activity] is null, and [told] is called when the state changes.
+ * app shows that, instead of following the page; [activity] is null, [told] is called when the state changes, and [cut] when Android paused it.
  */
 @OptIn(UnstableApi::class)
-class BoxPlayer(private val activity: android.app.Activity?, private val root: FrameLayout, private val web: WebView, private val phone: Boolean = false, private val told: () -> Unit = {}) {
+class BoxPlayer(private val activity: android.app.Activity?, private val root: FrameLayout, private val web: WebView, private val phone: Boolean = false, private val cut: () -> Unit = {}, private val told: () -> Unit = {}) {
     companion object {
         /** Multiview's other boxes as video at once (the box with sound is the main player): three makes four boxes, and
          *  one more for the moment a swap keeps the old box moving while the new one starts. */
@@ -190,7 +190,7 @@ class BoxPlayer(private val activity: android.app.Activity?, private val root: F
         val load = when (box.optString("buffer")) {
             "small" -> DefaultLoadControl.Builder().setBufferDurationsMs(15000, 30000, 1000, 2000).build()
             "large" -> DefaultLoadControl.Builder().setBufferDurationsMs(60000, 120000, 4000, 8000).build()
-            else -> DefaultLoadControl()
+            else -> if (phone) DefaultLoadControl.Builder().setBufferDurationsMs(50000, 50000, 1500, 3000).build() else DefaultLoadControl()
         }
         /* Tunneled playback: the video chip keeps picture and sound together.  Not while the box's effects shape the
            sound (BoxSound works on the player's own audio session). */
@@ -445,6 +445,10 @@ class BoxPlayer(private val activity: android.app.Activity?, private val root: F
 
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) { tick() }
+        // Headphones pulled out, or another app's sound for good: the page must know, or it plays on a second later.
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            if (phone && !playWhenReady && (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY || reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS)) cut()
+        }
         // The sound's session: the box's effects go on it (dialogue boost, night mode, even volume).
         override fun onAudioSessionIdChanged(audioSessionId: Int) {
             sound?.release()

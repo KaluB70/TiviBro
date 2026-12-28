@@ -295,6 +295,7 @@ function send(res, code, body, type) { res.writeHead(code, { 'Content-Type': typ
 // is still open gets 503 (that request only; the open one carries on), like a strict provider.
 const ONE_REQUEST = !!process.env.MOCK_ONE_REQUEST;
 let streaming = 0;
+const movies = { now: 0, most: 0, opened: 0 };
 function stream(res, req, file, type) {
   const f = path.join(MEDIA, file);
   if (!fs.existsSync(f)) return send(res, 404, 'no demo media (run scripts/demo/make-media.sh)', 'text/plain');
@@ -468,6 +469,15 @@ const server = http.createServer((req, res) => {
   // 40500-40599: an .m3u8 address that answers 200 with a web page, not a playlist (manifestParsingError).
   if ((m = /^\/live\/.*?(405\d\d)\.m3u8$/.exec(p))) return send(res, 200, '<html><body>Service unavailable</body></html>', 'text/html');
   if ((m = /^\/(live|timeshift)\/.*?(\d+)\.(ts|m3u8)$/.exec(p))) { const s = streams.find(x => x.stream_id === +m[2]); return stream(res, req, (s ? s.clip : 'news') + '.ts', 'video/mp2t'); }
+  /* MOCK_MOVIE_WAIT=9000: a provider that takes that long to answer each time a movie is opened, saying how often it was
+     and how many were open at once (tests/android/this-phone.sh). */
+  if (/^\/(movie|series)\//.test(p) && process.env.MOCK_MOVIE_WAIT) {
+    movies.now++; movies.most = Math.max(movies.most, movies.now); movies.opened++;
+    res.on('close', () => { movies.now--; });
+    console.log('movie opened ' + movies.opened + ', at once ' + movies.now + ', most ' + movies.most);
+    setTimeout(() => { if (!res.destroyed) stream(res, req, 'movie.mp4', 'video/mp4'); }, +process.env.MOCK_MOVIE_WAIT);
+    return;
+  }
   if (/^\/(movie|series)\//.test(p)) return stream(res, req, 'movie.mp4', 'video/mp4');
   send(res, 404, 'not found', 'text/plain');
 });

@@ -142,9 +142,9 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 31) b.setAutoEnterEnabled(pipOk)
         return b.build()
     }
-    // With a picture playing (not the sound alone), and at its shape, within what Android takes.
+    // With a picture playing, or loading more (not the sound alone), and at its shape, within what Android takes.
     private fun pipReady(p: app.tivibro.phone.local.LocalPlay) {
-        val ok = pipCan && p.open && p.playing && !p.audio
+        val ok = pipCan && p.open && !p.paused && (p.playing || p.buffering) && !p.audio
         val shape = if (p.w > 0 && p.h > 0) (p.w.toFloat() / p.h).coerceIn(0.45f, 2.3f).let { android.util.Rational((it * 1000).toInt(), 1000) } else pipShape
         if (ok == pipOk && shape == pipShape) return
         // A pause or a stall keeps the window as it is.
