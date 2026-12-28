@@ -463,7 +463,6 @@ var App = (function () {
       if (typeof SportsLive !== 'undefined') SportsLive.start();
     });
     if (!later) resumeLast(lean);
-    if (tourNext && typeof Platform !== 'undefined' && Platform.phone) tourNext = false;
     if (tourNext) { tourNext = false; setTimeout(function () { if (!Tour.isOpen) Tour.open({ first: true }); }, 400); }
   }
 
@@ -1216,7 +1215,7 @@ var App = (function () {
 
   return { loadFailure: function (id) { return loadFail[id] || null; }, boot: boot, setup: setup, refresh: refresh, stopReload: stopReload, playlistsChanged: playlistsChanged,
     // Another playlist's login changed (web editor): open it again from its new copy.
-    reopenOther: function (id) { dropOther(id); return playlistsChanged(); }, get reloading() { return !!reloading; }, openPlaylistSettings: openPlaylistSettings, bigList: bigList, switchPlaylist: switchPlaylist, tourNext: function () { tourNext = true; } };
+    reopenOther: function (id) { dropOther(id); return playlistsChanged(); }, get reloading() { return !!reloading; }, openPlaylistSettings: openPlaylistSettings, bigList: bigList, switchPlaylist: switchPlaylist, tourNext: function () { tourNext = !(typeof Platform !== 'undefined' && Platform.phone); } };
 })();
 
 window.addEventListener('load', function () { App.boot(); });
