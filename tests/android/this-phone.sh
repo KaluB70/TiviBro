@@ -197,7 +197,7 @@ state() { session | grep -oE "state=PlaybackState \{state=[A-Z0-9()]+" | head -1
 tap "Library"; sleep 8; shot 16-movies; find_text x >/dev/null
 MV=$(grep -E "Lighthouse Keeper|Midnight Express|Paper Planes|Iron Orchard|Copper Canyon|Breakpoint" "$OUT/ui.xml.txt" | head -1)
 [ -n "$MV" ] || fail "no movies"
-tap "$MV"; await "Play on TV" 30 || fail "no Play for the movie"; T0=$SECONDS; tap "Play on TV"
+tap "$MV"; await "Play" 30 || fail "no Play for the movie"; T0=$SECONDS; tap "Play"
 sleep 3; shot 17-loading
 picture 0.05 0.12 0.95 0.30 || fail "the movie does not play"
 echo "movie: picture after $((SECONDS - T0)) s; $(grep 'movie opened' /tmp/mock.txt | tail -1)"; shot 18-movie

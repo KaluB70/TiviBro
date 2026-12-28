@@ -4070,7 +4070,7 @@ var Views = (function () {
     if (id === 'pause') {
       if (!c || (mode !== 'live' && mode !== 'catchup')) return null;
       // On a phone the player has its own Pause, so this one is there only with something to go back to.
-      if (Platform.phone && mode === 'live' && !Player.tshift && !Player.liveWindow() && !cuReady(c)) return null;
+      if (typeof Platform !== 'undefined' && Platform.phone && mode === 'live' && !Player.tshift && !Player.liveWindow() && !cuReady(c)) return null;
       var pz = Player.paused || (tsh && !Player.tshift), b = behindText();
       return { label: 'Rewind', v: pz ? T('Paused') : mode === 'catchup' ? T('Catch-up') : b || T('Live'), on: !!(pz || b || mode === 'catchup') };
     }
@@ -4083,7 +4083,7 @@ var Views = (function () {
     // Multiview and the scores corner are drawn on this page, which a phone doesn't show.
     if (typeof Platform !== 'undefined' && Platform.phone && (id === 'multi' || id === 'scores')) return null;
     if (id === 'multi') return live && mode === 'live' && typeof Multiview !== 'undefined' ? { label: 'Multiview', v: Multiview.open ? T('On') : T('more channels'), on: !!Multiview.open } : null;
-    if (id === 'start') return c && c.arch && (!Platform.phone || cuReady(c)) && progNow(c) && mode === 'live' ? { label: 'From start', v: T('catch-up'), on: false } : null;
+    if (id === 'start') return c && c.arch && (typeof Platform === 'undefined' || !Platform.phone || cuReady(c)) && progNow(c) && mode === 'live' ? { label: 'From start', v: T('catch-up'), on: false } : null;
     if (id === 'fav') return c ? { label: 'Favorite', v: L.isFav(c.k) ? T('On') : T('Off'), on: L.isFav(c.k) } : null;
     if (id === 'versions') return c && L.versions(c).length ? { label: 'Other versions', v: versionsSummary(c), on: false } : null;
     if (id === 'scores') return teamPlaying() ? { label: 'Scores', v: Store.settings.sportsBar === false ? T('Off') : T('On'), on: Store.settings.sportsBar !== false } : null;

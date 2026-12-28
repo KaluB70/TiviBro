@@ -840,7 +840,7 @@ var Player = (function () {
      A live channel goes through the converter once (AAC on a box, convert.js noAc3). */
   function boxSound(codec, channels) {
     var my = token;
-    if (cur && isFile() && Platform.phone && !cur.convTried && window.Convert && Convert.on()) return fileSound(codec, channels, my);
+    if (cur && isFile() && onPhone() && !cur.convTried && window.Convert && Convert.on()) return fileSound(codec, channels, my);
     if (!cur || !cur.live || cur.timeshift || cur.convTried || sealed() || !window.Convert || !Convert.on()) {
       if (cur && !cur.warned) { cur.warned = true; notice(window.Convert ? Convert.noSound(Caps.unplayable(codec, channels) || String(codec).toUpperCase()) : 'No sound'); }
       return;
@@ -910,7 +910,7 @@ var Player = (function () {
     if (!cur.live && (/\.mkv(\?|#|$)/i.test(url) || /^mkv$/i.test(container)) && typeof MkvSubs !== 'undefined') reader = MkvSubs;
     else if (!cur.live && typeof Mp4Subs !== 'undefined' && Mp4Subs.isMp4(url, container)) reader = Mp4Subs;
     // On a box too: the subtitle lines are drawn by the page (subs.js) on the box player's clock.
-    if (Platform.phone && onBox) reader = null;          // Android's player reads them, on its own connection (asItIs)
+    if (onPhone()) reader = null;          // Android's player reads them, on its own connection (asItIs)
     if (reader) subs = reader.extract(url, video, loadNative, container);
     else loadNative(play);
     var at0 = video.audioTracks, onAdd = at0 && at0.addEventListener ? U.debounce(tracks, 300) : null;
@@ -1523,7 +1523,9 @@ var Player = (function () {
      time the file is opened, and many logins allow one connection, so reading its sound first and then its subtitles
      took half a minute before the picture.  Android's player finds both itself, and says when it can't play the sound
      (boxSound).  Not when the sound is known, or to be changed (dialogue boost, audio sync). */
-  function asItIs() { return Platform.phone && boxOn() && !(cur.media && cur.media.audio && cur.media.audio.length) && !dialogFx() && !syncing(); }
+  function asItIs() { return onPhone() && !(cur.media && cur.media.audio && cur.media.audio.length) && !dialogFx() && !syncing(); }
+  // Played by the phone's own player, behind the phone app (android/tv PhoneEngine).
+  function onPhone() { return typeof Platform !== 'undefined' && !!Platform.phone && boxOn(); }
   function boxOn() { return typeof BoxVideo !== 'undefined' && BoxVideo.on(); }
   /* The HLS version of this channel: on TiviBro's HLS player, or on the box's own player when it's on, which reads
      HLS itself (a channel remembered for HLS went to the WebView's player, seen on the Shield). */
@@ -2050,7 +2052,7 @@ var Player = (function () {
         Log.warn('player', 'Nothing came on this connection after ' + Math.round((now - st.at) / 1000) + 's (this provider usually answers in ' + (PlayMemo.firstDataUsual(memoHost()) / 1000).toFixed(1) + 's): asking again');
         return reconnect(myToken, 'Nothing came on the first connection, asking again');
       } else if (ac3Stuck(now, ahead, myToken)) { return;
-      } else if (now - st.at > (Platform.phone && isFile() && boxOn() ? PHONE_START : cur.swapFrom && !cur.swapPlayed ? 8000 : cur.server ? SERVER_QUIET + 8000 + need * 1000 : cur.tshift && cur.everPlayed ? 6000 + need * 1000 : 15000 + need * 1000) ||
+      } else if (now - st.at > (onPhone() && isFile() ? PHONE_START : cur.swapFrom && !cur.swapPlayed ? 8000 : cur.server ? SERVER_QUIET + 8000 + need * 1000 : cur.tshift && cur.everPlayed ? 6000 + need * 1000 : 15000 + need * 1000) ||
           // The demuxer knows what the stream is (its codecs came) but after 8 s nothing it made could be
           // buffered: a format this pipeline can't play here, not a slow connection (issue #56: ESPN 3 ARG,
           // MP3 sound, 17 s twice on MPEG-TS, then the TV player played it in 1.3 s).  The same for HLS once its
@@ -2201,7 +2203,7 @@ var Player = (function () {
     /* A movie on a phone's own player that waits for data (readyState under 3): Android's player builds its cushion and
        goes on by itself.  Pausing it here for a bigger one, and opening the file again after four quiet seconds, made
        a slow server's movie load for much longer.  Opened again only when nothing has come for PHONE_QUIET. */
-    if (Platform.phone && isFile() && boxOn() && video.readyState < 3 && !video.ended) {
+    if (onPhone() && isFile() && video.readyState < 3 && !video.ended) {
       if (st.state !== 'buffering') state('buffering');
       if (stuck > PHONE_QUIET && now - (st.growAt || 0) > PHONE_QUIET) reconnect(myToken, 'No data from the provider, reconnecting');
       return;
