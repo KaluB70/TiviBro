@@ -125,8 +125,8 @@ object PhoneEngine {
         away = _play.value.on && (audioOnly || !awake0)
         if (away) { box?.video(false); Log.i(TAG, "left: the sound goes on") }
         else letGo(app)
-        // Taken out of its window the page counts as hidden, whatever is said: it stays there while the sound goes on.
-        if (!away) detach()
+        // The page stays in this window until the activity closes ([closed]) or another shows it: taken out it counts as
+        // hidden whatever is said, and neither the sound nor Play on the notification ([wake]) would work.
         a.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         activity = null
     }
@@ -136,7 +136,12 @@ object PhoneEngine {
     fun closed(a: Activity) {
         if (activity != null && activity !== a) return
         if (((web?.parent as? View)?.parent as? View)?.context !== a && activity !== a) return
-        if (away) { stopPlay(); a.applicationContext.let { app -> main.post { if (away) letGo(app) } } }
+        if (!a.isChangingConfigurations) {
+            stopPlay()
+            // Nothing is on any more, also for the notification: its Play has no page to wake.
+            about = JSONObject(); box?.stop(); tell()
+            if (away) letGo(a.applicationContext)
+        }
         detach(); activity = null
     }
 
