@@ -170,7 +170,8 @@ adb shell svc wifi enable; sleep 12; echo "ok: mobile data is asked about"
 # for a while (15 s here) everything ends.
 press "Pause"; sleep 3
 adb shell setprop log.tag.TiviBroIdle VERBOSE
-adb shell input keyevent KEYCODE_HOME; sleep 5
+adb shell input keyevent KEYCODE_HOME; sleep 7
+none "paused and left" "the stream stays open with the app left"
 adb shell cmd media_session dispatch play; sleep 9
 session | grep -qE "state=(PLAYING|3)|PLAYING\(3\)" || { session; fail "play on the notification does nothing with the app left"; }
 one "played again with the app left" "no stream after play with the app left"
