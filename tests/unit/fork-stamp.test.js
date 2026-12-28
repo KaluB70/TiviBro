@@ -19,6 +19,10 @@ ok('the web editor and the phone app connection have ports of their own', /\? p 
 ok('a rooted TV\'s recorder looks for the helper on its new port', /helperUp\(\+c\.port \|\| 47830,/.test(f['service/record-agent.js']));
 ok('…and phones still find it where they look for every TiviBro', /var PORT = 47810;/.test(f['service/companion.js']) && /udp\.bind\(PORT,/.test(f['service/companion.js']) && /reuseAddr: true/.test(f['service/companion.js']));
 
+const kt = f['android/app/src/main/java/app/tivibro/phone/proto/AppUpdate.kt'], wf = fs.readFileSync(path.join(root, '.github/workflows/fork-build.yml'), 'utf8');
+ok('a phone with the box APK is offered the phone APK', /tv: Boolean = app\.tivibro\.phone\.BuildConfig\.\w+ && !android\.content\.res\.Resources\.getSystem\(\)/.test(kt));
+ok('…which counts as newer than the box APK', /= phone \]; then export .*TB_VERSION_CODE=\$\(\(200000 \+ N\)\)/.test(wf) && /= tv \]; then export .*TB_VERSION_CODE=\$\(\(100000 \+ N\)\)/.test(wf));
+
 const load = (src) => { const m = new Module('updatesig'); m._compile(src, 'updatesig.js'); return m.exports; };
 const Sig = load(f['service/updatesig.js']), m = { version: '0.5.15002', ipkUrl: 'https://github.com/someone/TiviBro/releases/download/v/x.ipk', sha256: 'ab'.repeat(32) };
 const by = (k) => Object.assign({}, m, { sig: Sig.sign(m, k) });

@@ -129,8 +129,9 @@ jobs:
         run: |
           export TB_VERSION_NAME="$V" TB_VERSION_CODE="$N"
           if [ "$FACE" = tv ]; then export TB_TV=1 TB_TV_ABIS=arm64-v8a,armeabi-v7a TB_VERSION_CODE=$((100000 + N)); fi
-          # The phone's carries TiviBro too, so it can play by itself (Watch on this phone).
-          if [ "$FACE" = phone ]; then export TB_TV=1 TB_PHONE_TV=1 TB_TV_ABIS=arm64-v8a; fi
+          # The phone's carries TiviBro too, so it can play by itself (Watch on this phone).  Its code is above the box's, so
+          # it installs over a box APK that got onto a phone (scripts/fork-stamp.js).
+          if [ "$FACE" = phone ]; then export TB_TV=1 TB_PHONE_TV=1 TB_TV_ABIS=arm64-v8a TB_VERSION_CODE=$((200000 + N)); fi
           gradle --no-daemon assembleDebug
           cp app/build/outputs/apk/debug/app-debug.apk "../tivibro-$FACE-$V.apk"
       - name: Add it to the release

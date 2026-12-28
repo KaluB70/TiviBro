@@ -34,6 +34,10 @@ function edits(repo, version, key) {
     [KT + 'proto/AppUpdate.kt', 'https://api.github.com/repos/' + UPSTREAM + '/releases/tags/', 'https://api.github.com/repos/' + repo + '/releases/tags/'],
     // Fork builds are the .debug app, always signed with the committed debug key: one updates over another.
     [KT + 'update/Updater.kt', 'fun inPlace(ctx: Context): Boolean = !ctx.packageName.endsWith(".debug")', 'fun inPlace(ctx: Context): Boolean = true'],
+    /* A phone with the box APK on it (they are one app to Android) was offered the box APK for ever.  It takes the phone
+       APK instead, whose version code fork-build.yml keeps above the box's, or Android would refuse it as older.
+       Asked without a Context: a finger touch screen, and not a TV. */
+    [KT + 'proto/AppUpdate.kt', /(?=, channel: String = "alpha"\): AppRelease\? \{\n        var best)/, ' && !android.content.res.Resources.getSystem().configuration.let { it.touchscreen == android.content.res.Configuration.TOUCHSCREEN_FINGER && (it.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK) != android.content.res.Configuration.UI_MODE_TYPE_TELEVISION }'],
     ['app/js/log.js', /^var TIVIBRO_VERSION = .*$/m, "var TIVIBRO_VERSION = '" + version + "';"],
     ['app/appinfo.json', /"version": "[^"]*"/, '"version": "' + pkgVersion(version) + '"'],
     ['service/package.json', /"version": "[^"]*"/, '"version": "' + pkgVersion(version) + '"']
