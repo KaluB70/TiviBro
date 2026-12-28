@@ -35,6 +35,7 @@
 - **[All] A channel whose programmes are on their way says "Loading…"** in the guide, instead of "No information" until they came.
 - **[All] The log says how long a start took**: one line with the time to the first screen and what it was spent on, for problem reports.
 - **[All] "Press Back again to exit" only shows when Back has nowhere else to go**: on the home screen's menu bar, and on the first screen.  It also came on the way there, up to three times, and when **◀** opened the menu.
+- **[Phone app] A second update in a row can be installed**: with a still newer version out after an update, the card said "Updated.  If TiviBro closed, open it again." and had no **Update now** until the app was closed.
 
 ## 0.6.0 (alpha 382, 2026-12-27)
 
