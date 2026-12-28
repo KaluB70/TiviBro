@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.stateIn
 class PhoneLocal : LocalEngine {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     @Volatile private var app: android.content.Context? = null
-    override val play: StateFlow<LocalPlay> = PhoneEngine.play.map { LocalPlay(it.open, it.playing, it.buffering, it.error, it.on, it.title, it.sub, it.live, it.audio, it.askData, it.w, it.h) }
+    override val play: StateFlow<LocalPlay> = PhoneEngine.play.map { LocalPlay(it.open, it.playing, it.buffering, it.error, it.on, it.title, it.sub, it.live, it.audio, it.askData, it.w, it.h, it.paused) }
         .stateIn(scope, SharingStarted.Eagerly, LocalPlay())
     override val time: StateFlow<LocalTime?> = PhoneEngine.time.map { t -> t?.let { LocalTime(it.kind, it.from, it.to, it.at, it.floor, it.now, it.seek, it.skip, it.behind) } }
         .stateIn(scope, SharingStarted.Eagerly, null)
@@ -46,6 +46,7 @@ class PhoneLocal : LocalEngine {
         if (!HelperService.onPhone(c)) return
         runCatching { c.packageManager.setComponentEnabledSetting(ComponentName(c, "app.tivibro.tv.TvActivity"), PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP) }
     }
+    override fun go(on: Boolean) = PhoneEngine.go(on)
     override fun press(key: String) = PhoneEngine.press(key)
     override fun audio(on: Boolean) = PhoneEngine.audio(on)
     override fun answerData(yes: Boolean, always: Boolean) = PhoneEngine.answerData(yes, always)

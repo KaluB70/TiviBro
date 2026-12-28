@@ -14,7 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.automirrored.rounded.List
 import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.FastRewind
-import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Subtitles
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -248,17 +248,20 @@ private fun Player(model: AppModel, e: LocalEngine, play: LocalPlay, full: Boole
             Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(if (full) 28.dp else 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (t?.seek == true) PlayerButton(Icons.Rounded.FastRewind, tr("{n} s back", "n" to t.skip), 30.dp) { act { e.skip(-t.skip) } }
                 if (play.live) PlayerButton(Icons.Rounded.SkipPrevious, tr("Channel down"), 34.dp) { act { e.press("chdown") } }
-                if (play.buffering) Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(44.dp), color = Color.White, strokeWidth = 3.dp) }
-                else PlayerButton(if (play.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (play.playing) tr("Pause") else tr("Play"), 52.dp, Modifier.size(64.dp)) { act { e.press("playpause") } }
+                // While it loads the ring goes round the button, which still works.
+                Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
+                    if (play.buffering) CircularProgressIndicator(Modifier.size(70.dp), color = Color.White, strokeWidth = 3.dp)
+                    PlayerButton(if (play.paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, if (play.paused) tr("Play") else tr("Pause"), if (play.buffering) 40.dp else 52.dp, Modifier.size(64.dp)) { act { e.go(play.paused) } }
+                }
                 if (play.live) PlayerButton(Icons.Rounded.SkipNext, tr("Channel up"), 34.dp) { act { e.press("chup") } }
-                if (t?.seek == true) PlayerButton(Icons.Rounded.FastForward, tr("{n} s ahead", "n" to t.skip), 30.dp) { act { e.skip(t.skip) } }
+                if (t?.seek == true && (t.kind != "live" || t.behind > 0)) PlayerButton(Icons.Rounded.FastForward, tr("{n} s ahead", "n" to t.skip), 30.dp) { act { e.skip(t.skip) } }
             }
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = if (full) 20.dp else 4.dp)) {
                 if (t != null) TimeBar(t, onMove = { touched++ }, onLive = { act { e.live() } }) { to -> act { e.seekTo(to) } }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     PlayerButton(if (play.audio) Icons.Rounded.Videocam else Icons.Rounded.Headphones, if (play.audio) tr("Show the picture") else tr("Audio only"), 24.dp) { act { e.audio(!play.audio) } }
                     PlayerButton(Icons.Rounded.Subtitles, tr("Subtitles"), 24.dp) { open = "subs" }
-                    if (play.live) PlayerButton(Icons.Rounded.History, tr("Last channel"), 24.dp) { act { e.press("last") } }
+                    if (play.live) PlayerButton(Icons.Rounded.SwapHoriz, tr("Last channel"), 24.dp) { act { e.press("last") } }
                     if (full && play.live) PlayerButton(Icons.AutoMirrored.Rounded.List, tr("Channels"), 24.dp) { open = "channels"; buttons = false }
                     PlayerButton(Icons.Rounded.MoreHoriz, tr("More"), 24.dp) { open = "more" }
                     Spacer(Modifier.weight(1f))

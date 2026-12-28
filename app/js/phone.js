@@ -1016,14 +1016,14 @@ var Phone = (function () {
 
   /* What is on, in short, for the phone's player and its notification (android/tv PhoneEngine), as JSON: { on, live, t
      (the channel or title), s (what is on it), err (the message over the picture when it doesn't play), time (views.js
-     phoneTime), shape (the aspect chosen) }. */
+     phoneTime), shape (the aspect chosen), paused (by the viewer) }. */
   function brief() {
     var c = Views.playing, v = Views.vod, o = { on: false, live: true, t: '', s: '', err: '' }, e = document.getElementById('vidError');
     try {
       if (Views.mode === 'vod' && v && v.meta) { o.on = true; o.live = false; o.t = String(v.meta.title || ''); }
       else if (c) { var n = Epg.peek(c); o.on = true; o.live = Views.mode === 'live'; o.t = String(Library.name(c)); if (n && n.now) o.s = String(n.now.t || ''); }
       if (e && !e.classList.contains('hidden')) o.err = String(e.innerText || '');
-      if (o.on) { o.time = Views.phoneTime(); o.shape = Views.aspect(); }
+      if (o.on) { if (Views.phonePaused()) o.paused = 1; o.time = Views.phoneTime(); o.shape = Views.aspect(); }
     } catch (x) {}
     return JSON.stringify(o);
   }

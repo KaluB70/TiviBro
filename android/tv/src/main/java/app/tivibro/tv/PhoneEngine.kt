@@ -28,10 +28,10 @@ import org.json.JSONObject
 
 /** What the phone's player does now: [open] a video is on, [error] what TiviBro says when it doesn't play, [on] a channel
  *  or movie is chosen (also between two tries), [title] and [sub] its names, [audio] the sound alone, [askData] waiting
- *  for a yes to mobile data, [w] and [h] the picture's size. */
+ *  for a yes to mobile data, [w] and [h] the picture's size, [paused] by the person (not a video that loads). */
 data class PhonePlay(val open: Boolean = false, val playing: Boolean = false, val buffering: Boolean = false, val error: String = "",
                      val on: Boolean = false, val title: String = "", val sub: String = "", val live: Boolean = true, val audio: Boolean = false,
-                     val askData: Boolean = false, val w: Int = 0, val h: Int = 0)
+                     val askData: Boolean = false, val w: Int = 0, val h: Int = 0, val paused: Boolean = false)
 
 /** Where playback is (views.js phoneTime), in ms: of the file for a movie ([kind] vod), else the clock's (live, catchup). */
 data class PhoneTime(val kind: String, val from: Long, val to: Long, val at: Long, val floor: Long, val now: Long, val seek: Boolean, val skip: Int, val behind: Int)
@@ -172,11 +172,21 @@ object PhoneEngine {
 
     /** A button of TiviBro's remote, from the notification, the lock screen or headphones. */
     fun press(key: String) {
-        // Play on the notification of a channel paused before the app was left: the page wakes, and goes on by itself.
-        if (activity == null && !away && web != null) { wake(); if (key == "playpause") return }
+        if (activity == null && !away && web != null) wake()
         val k = JSONObject.quote(key)
         web?.evaluateJavascript(if (key == "last") "window.Views&&Views.runAction('last','player')" else "window.UI&&UI.press($k)", null)
         look(400)
+    }
+
+    private var asked: Boolean? = null        // play or pause just asked for, shown until the page says the same
+    private val forget = Runnable { asked = null; tell() }
+    /** Play or pause, as asked: never the other way round, however often it is tapped or while the video loads. */
+    fun go(on: Boolean) {
+        asked = on; main.removeCallbacks(forget); main.postDelayed(forget, 3000); tell()
+        // Play on the notification of a channel paused before the app was left: the page wakes, and goes on by itself.
+        if (activity == null && !away && web != null) { if (on) wake(); return }
+        web?.evaluateJavascript("window.Views&&Views.phonePlay($on)", null)
+        look(50)
     }
 
     // The sound again with the app left: the page as if in view, the helper held.
@@ -194,8 +204,8 @@ object PhoneEngine {
     }
 
     /** Back or forward by seconds, to a place in [time], and back to live. */
-    fun skip(sec: Int) { web?.evaluateJavascript("window.Views&&Views.phoneSkip($sec)", null); look(300) }
-    fun seekTo(t: Long) { web?.evaluateJavascript("window.Views&&Views.phoneSeek($t)", null); look(300) }
+    fun skip(sec: Int) { web?.evaluateJavascript("window.Views&&Views.phoneSkip($sec)", null); look(50) }
+    fun seekTo(t: Long) { web?.evaluateJavascript("window.Views&&Views.phoneSeek($t)", null); look(50) }
     fun live() { web?.evaluateJavascript("window.Views&&Views.phoneLive()", null); look(300) }
     private fun look(ms: Long) { if (activity == null && !away) return; main.removeCallbacks(look); main.postDelayed(look, ms) }
 
@@ -312,7 +322,7 @@ object PhoneEngine {
         }
         st.setBackgroundColor(Color.BLACK)
         stage = st
-        box = BoxPlayer(null, st, w, phone = true) { tell() }
+        box = BoxPlayer(null, st, w, phone = true, cut = { main.post { go(false) } }) { tell() }
         w.addJavascriptInterface(Bridge(app), "TiviBroAndroid")
         w.setInitialScale(W * 100 / 1920)
         w.loadUrl(PAGE)
@@ -343,8 +353,11 @@ object PhoneEngine {
     private fun tell() {
         val s = try { JSONObject(box?.snapshot ?: "{}") } catch (e: Exception) { JSONObject() }
         val state = s.optString("state")
-        val now = PhonePlay(open = state.isNotEmpty() && state != "idle", playing = s.optBoolean("playing"), buffering = state == "buffering", error = error,
-            on = about.optBoolean("on"), title = about.optString("t"), sub = about.optString("s"), live = about.optBoolean("live", true), audio = audioOnly,
+        val open = state.isNotEmpty() && state != "idle"; val playing = s.optBoolean("playing"); val on = about.optBoolean("on")
+        val paused = asked?.not() ?: (about.optInt("paused") == 1)
+        // Loading: chosen and not paused, but nothing moves yet (also between two tries, and while the page fills up its buffer).
+        val now = PhonePlay(open = open, playing = playing, buffering = !playing && !paused && (state == "buffering" || on && !open || open && !s.optBoolean("want", true)), error = error, paused = paused,
+            on = on, title = about.optString("t"), sub = about.optString("s"), live = about.optBoolean("live", true), audio = audioOnly,
             askData = asking, w = s.optInt("w"), h = s.optInt("h"))
         if (now == _play.value) return
         _play.value = now
@@ -365,6 +378,7 @@ object PhoneEngine {
                 val t = try { JSONObject(org.json.JSONTokener(r ?: "").nextValue() as String) } catch (e: Exception) { null }
                 if (t != null) {
                     about = t; error = t.optString("err")
+                    if (asked == (t.optInt("paused") != 1)) { asked = null; main.removeCallbacks(forget) }
                     _time.value = t.optJSONObject("time")?.let { PhoneTime(it.optString("k"), it.optLong("from"), it.optLong("to"), it.optLong("at"), it.optLong("floor", it.optLong("from")), it.optLong("now"), it.optInt("seek") == 1, it.optInt("skip", 30), it.optInt("behind")) }
                     box?.shape(t.optString("shape")); if (asking && !t.optBoolean("on")) { asking = false; held = null }; tell()
                 }

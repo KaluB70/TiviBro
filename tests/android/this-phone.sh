@@ -191,6 +191,28 @@ press "Stop"; sleep 9
 none "after Stop" "Stop left the stream open"
 adb shell dumpsys activity services $PKG | grep -q PhonePlayService && fail "the playing notification stays after Stop"
 shot 15-stopped; echo "ok: Stop"
+# A movie from a provider that takes nine seconds to answer (MOCK_MOVIE_WAIT): opened once, by one connection at a time, and
+# its button does what it shows, also while it loads and tapped twice.
+state() { session | grep -oE "state=PlaybackState \{state=[A-Z0-9()]+" | head -1; }
+tap "Library"; sleep 8; shot 16-movies; find_text x >/dev/null
+MV=$(grep -E "Lighthouse Keeper|Midnight Express|Paper Planes|Iron Orchard|Copper Canyon|Breakpoint" "$OUT/ui.xml.txt" | head -1)
+[ -n "$MV" ] || fail "no movies"
+tap "$MV"; await "Play on TV" 30 || fail "no Play for the movie"; T0=$SECONDS; tap "Play on TV"
+sleep 3; shot 17-loading
+picture 0.05 0.12 0.95 0.30 || fail "the movie does not play"
+echo "movie: picture after $((SECONDS - T0)) s; $(grep 'movie opened' /tmp/mock.txt | tail -1)"; shot 18-movie
+grep -q "most 1$" <(grep 'movie opened' /tmp/mock.txt | tail -1) || fail "the movie was read by two connections at once"
+[ "$(adb logcat -d | grep -cE "tivibro:player\] Start \"($MV)")" -le 1 ] || fail "the movie was started more than once"
+for i in 1 2 3; do
+  press "Pause"; sleep 2; state | grep -qE "PAUSED|state=2" || { state; fail "Pause did not pause the movie ($i)"; }
+  press "Play"; sleep 3; state | grep -qE "PLAYING|state=3" || { state; fail "Play did not play the movie ($i)"; }
+done
+adb shell cmd media_session dispatch pause; adb shell cmd media_session dispatch pause; sleep 2
+state | grep -qE "PAUSED|state=2" || { state; fail "pause asked twice did not pause"; }
+adb shell cmd media_session dispatch play; adb shell cmd media_session dispatch play; sleep 3
+state | grep -qE "PLAYING|state=3" || { state; fail "play asked twice did not play"; }
+adb shell input keyevent KEYCODE_HOME; sleep 6; pinned || fail "no small window for the movie"
+adb shell am start -W -n $ACT; sleep 4; press "Stop"; sleep 3; echo "ok: a movie"
 adb logcat -d > "$OUT/logcat.txt"
 if grep -E "AndroidRuntime: Process: $PKG" "$OUT/logcat.txt"; then fail "the app crashed"; fi
 echo "all this-phone checks passed"

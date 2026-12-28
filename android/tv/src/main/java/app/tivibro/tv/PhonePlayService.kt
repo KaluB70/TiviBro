@@ -54,8 +54,8 @@ class PhonePlayService : Service() {
         getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(CHANNEL, w("Watch on this phone"), NotificationManager.IMPORTANCE_LOW))
         session = MediaSession(this, "TiviBro").apply {
             setCallback(object : MediaSession.Callback() {
-                override fun onPlay() { if (!PhoneEngine.play.value.playing) PhoneEngine.press("playpause") }
-                override fun onPause() { if (PhoneEngine.play.value.playing) PhoneEngine.press("playpause") }
+                override fun onPlay() = PhoneEngine.go(true)
+                override fun onPause() = PhoneEngine.go(false)
                 override fun onSkipToNext() = PhoneEngine.press("chup")
                 override fun onSkipToPrevious() = PhoneEngine.press("chdown")
                 override fun onStop() = PhoneEngine.stopPlay()
@@ -68,7 +68,7 @@ class PhonePlayService : Service() {
 
     // A button of the notification (Android 12 and older draw these; newer ones take the session's).
     override fun onStartCommand(i: Intent?, flags: Int, id: Int): Int {
-        i?.getStringExtra(KEY)?.let { if (it == "stop") PhoneEngine.stopPlay() else PhoneEngine.press(it) }
+        i?.getStringExtra(KEY)?.let { when (it) { "stop" -> PhoneEngine.stopPlay(); "play" -> PhoneEngine.go(true); "pause" -> PhoneEngine.go(false); else -> PhoneEngine.press(it) } }
         show(PhoneEngine.play.value)
         return START_NOT_STICKY
     }
@@ -98,7 +98,7 @@ class PhonePlayService : Service() {
         val b = Notification.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.ic_media_play).setContentTitle(title).setContentText(sub)
             .setContentIntent(open).setOngoing(s.playing).setVisibility(Notification.VISIBILITY_PUBLIC).setCategory(Notification.CATEGORY_TRANSPORT)
         if (s.live) b.addAction(button("chdown", android.R.drawable.ic_media_previous, "Channel down"))
-        b.addAction(if (s.playing) button("playpause", android.R.drawable.ic_media_pause, "Pause") else button("playpause", android.R.drawable.ic_media_play, "Play"))
+        b.addAction(if (!s.paused) button("pause", android.R.drawable.ic_media_pause, "Pause") else button("play", android.R.drawable.ic_media_play, "Play"))
         if (s.live) b.addAction(button("chup", android.R.drawable.ic_media_next, "Channel up"))
         b.addAction(button("stop", android.R.drawable.ic_menu_close_clear_cancel, "Stop"))
         b.setStyle(Notification.MediaStyle().setMediaSession(ses.sessionToken).setShowActionsInCompactView(*(if (s.live) intArrayOf(0, 1, 2) else intArrayOf(0, 1))))

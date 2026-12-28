@@ -10,10 +10,10 @@ import kotlinx.coroutines.flow.StateFlow
 
 /** [open]: a video is on.  [error]: why it doesn't play, in TiviBro's words.  [on]: something is chosen, also between two
  *  tries.  [title], [sub]: the channel and its programme, or the movie.  [audio]: the sound alone.  [askData]: it waits
- *  for a yes to mobile data.  [w], [h]: the picture's size. */
+ *  for a yes to mobile data.  [w], [h]: the picture's size.  [paused]: by the person, not a video that loads. */
 data class LocalPlay(val open: Boolean = false, val playing: Boolean = false, val buffering: Boolean = false, val error: String = "",
                      val on: Boolean = false, val title: String = "", val sub: String = "", val live: Boolean = true, val audio: Boolean = false,
-                     val askData: Boolean = false, val w: Int = 0, val h: Int = 0)
+                     val askData: Boolean = false, val w: Int = 0, val h: Int = 0, val paused: Boolean = false)
 
 /** Where playback is, in ms: of the file for a movie ([kind] vod), else the clock's (live, catchup).  [floor]: how far back
  *  it goes; [seek]: it can be moved; [skip]: the skip buttons' seconds; [behind]: seconds behind live. */
@@ -43,6 +43,8 @@ interface LocalEngine {
     fun stopPlay()
     /** Once, as the app opens. */
     fun prepare(c: android.content.Context)
+    /** Play or pause, as asked. */
+    fun go(on: Boolean)
     /** A button of TiviBro's remote. */
     fun press(key: String)
     /** The sound without the picture, also with the app left. */
