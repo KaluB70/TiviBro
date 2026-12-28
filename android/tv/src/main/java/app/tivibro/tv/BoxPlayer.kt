@@ -49,9 +49,12 @@ import org.json.JSONObject
  * The picture is a SurfaceView behind the WebView, placed where the page's video element is ([rect]); the WebView is
  * transparent while it plays.  Everything here runs on the main thread (the bridge posts to it); [snapshot] is the
  * one thing read from the bridge's own thread.
+ *
+ * On a phone ([phone], PhoneEngine) the page is hidden, so the picture fills [root] at its own shape wherever the phone
+ * app shows that, instead of following the page; [activity] is null, [told] is called when the state changes, and [cut] when Android paused it.
  */
 @OptIn(UnstableApi::class)
-class BoxPlayer(private val activity: android.app.Activity, private val root: FrameLayout, private val web: WebView) {
+class BoxPlayer(private val activity: android.app.Activity?, private val root: FrameLayout, private val web: WebView, private val phone: Boolean = false, private val cut: () -> Unit = {}, private val told: () -> Unit = {}) {
     companion object {
         /** Multiview's other boxes as video at once (the box with sound is the main player): three makes four boxes, and
          *  one more for the moment a swap keeps the old box moving while the new one starts. */
@@ -134,7 +137,7 @@ class BoxPlayer(private val activity: android.app.Activity, private val root: Fr
            matchRate is the older form of rate 'play'. */
         val box = o.optJSONObject("box") ?: JSONObject()
         val rateMode = box.optString("rate", if (o.optBoolean("matchRate")) "play" else "off")
-        matchRate = rateMode != "off"; keepMode = rateMode == "stay"
+        matchRate = rateMode != "off" && activity != null; keepMode = rateMode == "stay"
         rateWait = box.optInt("wait", 0).coerceIn(0, 10)
         rateDouble = box.optBoolean("double", true)
         val syncUs = box.optLong("sync", 0L).coerceIn(-5000L, 5000L) * 1000L
@@ -187,7 +190,7 @@ class BoxPlayer(private val activity: android.app.Activity, private val root: Fr
         val load = when (box.optString("buffer")) {
             "small" -> DefaultLoadControl.Builder().setBufferDurationsMs(15000, 30000, 1000, 2000).build()
             "large" -> DefaultLoadControl.Builder().setBufferDurationsMs(60000, 120000, 4000, 8000).build()
-            else -> DefaultLoadControl()
+            else -> if (phone) DefaultLoadControl.Builder().setBufferDurationsMs(50000, 50000, 1500, 3000).build() else DefaultLoadControl()
         }
         /* Tunneled playback: the video chip keeps picture and sound together.  Not while the box's effects shape the
            sound (BoxSound works on the player's own audio session). */
@@ -199,6 +202,13 @@ class BoxPlayer(private val activity: android.app.Activity, private val root: Fr
             androidx.media3.common.Format.Builder().setSampleMimeType(MimeTypes.APPLICATION_CEA608).setAccessibilityChannel(1).build()))
         val p = ExoPlayer.Builder(ctx, renderers).setMediaSourceFactory(DefaultMediaSourceFactory(http, extractors)).setLoadControl(load).setTrackSelector(selector).build()
         p.addListener(listener)
+        // A phone: other apps' sound pauses this one (a call, music), and pulling out the headphones does too.
+        if (phone) {
+            p.setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
+            p.setHandleAudioBecomingNoisy(true)
+            p.setWakeMode(C.WAKE_MODE_NETWORK)          // the sound goes on with the screen off
+            if (noVideo) p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true).build()
+        }
         val sv = SurfaceView(ctx)
         root.addView(sv, 0, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         p.setVideoSurfaceView(sv)
@@ -266,6 +276,7 @@ class BoxPlayer(private val activity: android.app.Activity, private val root: Fr
         if (tiles.isEmpty()) web.setBackgroundColor(Color.BLACK)
         snapshot = "{\"state\":\"idle\"}"
         cues = emptyList()
+        told()
     }
 
     /* The picture where the page's video element is: its rectangle in the page's CSS pixels, and the page's width
@@ -292,11 +303,59 @@ class BoxPlayer(private val activity: android.app.Activity, private val root: Fr
     private var area: IntArray? = null
     private fun fit() {
         val sv = surface ?: return
+        if (phone) return fill(sv)
         val a = area ?: return
         val lp = FrameLayout.LayoutParams(a[2].coerceAtLeast(1), a[3].coerceAtLeast(1))
         lp.leftMargin = a[0]; lp.topMargin = a[1]
         sv.layoutParams = lp
     }
+
+    // The aspect chosen (Options > Aspect), by the page's names for them.
+    private var shape = "contain"
+    fun shape(mode: String) { val m = mode.ifEmpty { "contain" }; if (m == shape) return; shape = m; surface?.let { if (phone) fill(it) } }
+    /* The picture's size in a [w] by [h] space for the aspect chosen, [a] its own shape: the page's own rules
+       (player.js aspectFit), which work on its hidden page's size.  Larger than the space: cut at its edges. */
+    private fun sized(w: Float, h: Float, a: Float): Pair<Float, Float> {
+        fun fit(r: Float) = if (r > w / h) w to w / r else h * r to h
+        val own = shape.substringAfter(':').toFloatOrNull()
+        return when {
+            shape == "fill" -> w to h
+            shape == "cover" -> if (a > w / h) h * a to h else w to w / a
+            shape == "4:3" -> fit(4f / 3)
+            shape == "14:9" -> fit(14f / 9)
+            shape == "16:9" -> fit(16f / 9)
+            shape == "21:9" || shape.startsWith("film:") -> { val band = maxOf(if (shape == "21:9") 2.35f else own ?: 2.35f, a); val fw = if (band >= w / h) band * h else w; fw to fw / a }
+            shape.startsWith("wide:") -> h * a * (own ?: 1f) to h
+            shape == "stretch43" -> { val r = minOf(4f / 3, a); val f = fit(16f / 9); f.first * a / r to f.second }
+            else -> fit(a)
+        }
+    }
+
+    /* A phone's picture: in the middle of [root], at the video's shape or the one chosen. */
+    private fun fill(sv: SurfaceView) {
+        val v = player?.videoSize ?: return
+        val w = root.width; val h = root.height
+        if (w <= 0 || h <= 0 || v.width <= 0 || v.height <= 0) return
+        val (fw, fh) = sized(w.toFloat(), h.toFloat(), v.width * v.pixelWidthHeightRatio / v.height)
+        val pw = Math.round(fw); val ph = Math.round(fh)
+        val was = sv.layoutParams
+        if (was != null && was.width == pw && was.height == ph) return
+        sv.layoutParams = FrameLayout.LayoutParams(pw, ph, android.view.Gravity.CENTER)
+    }
+    /* A phone playing the sound alone (Audio only, or the screen locked): the picture isn't decoded, which is most of
+       the battery a video takes.  Kept for the next channel too. */
+    private var noVideo = false
+    private var lastW = 0
+    private var lastH = 0
+    fun video(on: Boolean) {
+        if (noVideo == !on) return
+        noVideo = !on
+        val p = player ?: return
+        p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, noVideo).build()
+        tick()
+    }
+    /** The phone's picture placed again: its place on the screen changed size. */
+    fun resized() { surface?.let { if (phone) fill(it) } }
 
     /* An audio track by its id from the snapshot ("<group>:<track>"), chosen over the player's own choice. */
     fun audio(id: String) {
@@ -386,6 +445,10 @@ class BoxPlayer(private val activity: android.app.Activity, private val root: Fr
 
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) { tick() }
+        // Headphones pulled out, or another app's sound for good: the page must know, or it plays on a second later.
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            if (phone && !playWhenReady && (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY || reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS)) cut()
+        }
         // The sound's session: the box's effects go on it (dialogue boost, night mode, even volume).
         override fun onAudioSessionIdChanged(audioSessionId: Int) {
             sound?.release()
@@ -455,6 +518,7 @@ class BoxPlayer(private val activity: android.app.Activity, private val root: Fr
        log (logcat tag TiviBroBox), issue #565. */
     private fun matchMode() {
         val p = player ?: return
+        val activity = activity ?: return
         if (android.os.Build.VERSION.SDK_INT < 23) return
         val said = p.videoFormat?.frameRate ?: -1f
         val fps = if (said > 0f) said else fpsCounted
@@ -505,7 +569,7 @@ class BoxPlayer(private val activity: android.app.Activity, private val root: Fr
 
     // The display mode as it was before the video, once it stops.
     private fun restoreMode() {
-        if (modeBefore < 0 || android.os.Build.VERSION.SDK_INT < 23) return
+        if (modeBefore < 0 || activity == null || android.os.Build.VERSION.SDK_INT < 23) return
         val a = activity.window.attributes; a.preferredDisplayModeId = 0; activity.window.attributes = a
         modeBefore = -1
     }
@@ -517,6 +581,11 @@ class BoxPlayer(private val activity: android.app.Activity, private val root: Fr
         val p = player ?: return
         val state = when (p.playbackState) { Player.STATE_BUFFERING -> "buffering"; Player.STATE_READY -> "ready"; Player.STATE_ENDED -> "ended"; else -> "idle" }
         val dur = p.duration
+        /* With the picture off there is no size, and the page waits for one before it takes a video as started: the size
+           it had, or any. */
+        var vw = Math.round(p.videoSize.width * p.videoSize.pixelWidthHeightRatio); var vh = p.videoSize.height
+        if (vw > 0) { lastW = vw; lastH = vh }
+        else if (noVideo && p.playbackState == Player.STATE_READY) { vw = if (lastW > 0) lastW else 1280; vh = if (lastH > 0) lastH else 720 }
         val audio = JSONArray()
         // The subtitle tracks (HLS and DASH subtitles, a file's own), for the page's Subtitles menu; captions apart.
         val text = JSONArray()
@@ -541,9 +610,10 @@ class BoxPlayer(private val activity: android.app.Activity, private val root: Fr
             .put("pos", p.currentPosition / 1000.0).put("dur", if (dur == C.TIME_UNSET) -1.0 else dur / 1000.0)
             .put("buf", p.bufferedPosition / 1000.0).put("live", p.isCurrentMediaItemLive)
             // w as shown (anamorphic pixels); win: how far the stream can be gone back in (a live pause buffer's playlist)
-            .put("w", Math.round(p.videoSize.width * p.videoSize.pixelWidthHeightRatio)).put("h", p.videoSize.height).put("rate", p.playbackParameters.speed.toDouble())
+            .put("w", vw).put("h", vh).put("rate", p.playbackParameters.speed.toDouble())
             .put("win", if (dur == C.TIME_UNSET || dur <= 0) 0.0 else dur / 1000.0)
             .put("audio", audio).put("text", text).put(if (textPick.isEmpty()) "cc" else "sub", ccJson()).put("ccTrack", ccPicked).put("err", error).put("errCode", errorCode).toString()
+        told()
         main.postDelayed(ticker, 200)
     }
 }

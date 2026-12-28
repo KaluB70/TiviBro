@@ -92,11 +92,13 @@ data class Tv(
     val bleRegistered: Boolean = false,
     /** An Android TV box (its remote has Menu and a star button, no colour buttons), not an LG TV. */
     val box: Boolean = false,
+    /** TiviBro on this phone itself (local/Local.kt), not a TV. */
+    val local: Boolean = false,
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("id", id).put("name", name).put("host", host).put("port", port).put("phone", phoneId)
         .put("key", b64(key)).put("offset", offset).put("model", model).put("mac", mac).put("macs", org.json.JSONArray(macs)).put("version", version).put("added", added)
-        .put("bt", bt).put("bleRegistered", bleRegistered).put("box", box)
+        .put("bt", bt).put("bleRegistered", bleRegistered).put("box", box).put("local", local)
 
     companion object {
         fun fromJson(j: JSONObject) = Tv(
@@ -104,7 +106,7 @@ data class Tv(
             phoneId = j.getString("phone"), key = unb64(j.getString("key")), offset = j.optLong("offset", 0),
             model = j.optString("model", ""), mac = j.optString("mac", ""), macs = macList(j.optJSONArray("macs")), version = j.optString("version", ""), added = j.optLong("added", 0),
             bt = j.optString("bt", "").takeIf { BleWake.isAddress(it) }.orEmpty(), bleRegistered = j.optBoolean("bleRegistered", false),
-            box = j.optBoolean("box", false),
+            box = j.optBoolean("box", false), local = j.optBoolean("local", false),
         )
 
         fun macList(a: org.json.JSONArray?): List<String> =
@@ -461,6 +463,8 @@ data class NowState(
     val rec: Boolean? = null,
     /** How many recordings are recording right now (a red dot on the Recordings shortcut). */
     val recNow: Int = 0,
+    /** TiviBro on this phone: the question it asks (its own page is hidden), or null. */
+    val dialog: HereAsk? = null,
 ) {
     companion object {
         fun from(j: JSONObject): NowState {
@@ -490,6 +494,7 @@ data class NowState(
                 lineupRev = j.optInt("lineupRev"),
                 rec = s?.optJSONObject("rec")?.optBoolean("on"), recNow = s?.optJSONObject("rec")?.optInt("now") ?: 0,
                 inputs = s?.optJSONArray("inputs")?.let { a -> (0 until a.length()).mapNotNull { TvInput.from(a.optJSONObject(it)) } }.orEmpty(),
+                dialog = HereAsk.from(s?.optJSONObject("dialog")),
             )
         }
     }
@@ -516,6 +521,20 @@ data class Lineup(val rev: Int, val channels: List<Chan>, val groups: List<Group
                 Group(g.optString("id"), g.optString("name"), if (ks == null) emptyList() else (0 until ks.length()).map { ks.getString(it) })
             }
             return Lineup(j.optInt("rev"), chans, groups)
+        }
+    }
+}
+
+/** A question of TiviBro's on this phone (state.dialog): [kind] pin, menu or panel, answered with the `dialog` ask.
+ *  [must]: Who's watching, which stays until someone is picked. */
+data class HereAsk(val id: Int, val kind: String, val title: String, val sub: String, val items: List<Item>, val must: Boolean) {
+    data class Item(val label: String, val sub: String, val head: Boolean, val on: Boolean)
+    companion object {
+        fun from(j: JSONObject?): HereAsk? = j?.takeIf { it.has("id") }?.let {
+            val a = it.optJSONArray("items")
+            HereAsk(it.optInt("id"), it.optString("kind"), it.optString("title"), it.optString("sub"),
+                if (a == null) emptyList() else (0 until a.length()).map { i -> a.getJSONObject(i).let { x -> Item(x.optString("label"), x.optString("sub"), x.optInt("head") == 1, x.optInt("on") == 1) } },
+                it.optInt("must") == 1)
         }
     }
 }

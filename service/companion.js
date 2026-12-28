@@ -94,6 +94,7 @@ function ips() { return lanips.list(); }
    editor(): the running web editor (editor.js instance) or null,
    volume(dir, cb(err, { level, muted })): the TV's own volume,
    blewake(request, cb(err, answer)): Wake on BLE registration (blewake.js), answered with TiviBro closed,
+   local: TiviBro on the phone itself (android/tv PhoneEngine): always on, answers only this phone (127.0.0.1),
    onChange(): the state changed (pairing done, phone removed). */
 function create(opts) {
   opts = opts || {};
@@ -104,6 +105,7 @@ function create(opts) {
   function altFile() { try { var d = opts.alt && opts.alt(); return d ? path.join(d, 'companion.json') : ''; } catch (e) { return ''; } }
   (function () { try { fs.accessSync(FILE); } catch (e) { var a = altFile(); try { if (a) { fs.accessSync(a); FILE = a; } } catch (e2) {} } })();
   var st = load();
+  if (opts.local) st.on = true;                          // the app on this phone is its only screen: always there
   var server = null, udp = null, port = 0, pairing = null, nonces = {}, fails = {}, sys = null, sysAt = 0, wantEditor = 0, udpCount = { t: 0, n: 0 };
   /* TiviBro is on its first screen with no playlist yet (welcome.js): phones are told when they pair and when they
      look, so the phone app can offer to set the TV up (copy from another TV, restore a backup, add a playlist).
@@ -393,9 +395,9 @@ function create(opts) {
      for TiviBro's answer (each kind has its own limit); TiviBro is opened first if it is closed,
      except with noOpen (the phone's automatic backups never open TiviBro over something else). */
   var ASKS = { guide: 30000, find: 30000, schedule: 30000, prog: 30000, catchup: 15000, remind: 15000, fav: 15000, chan: 15000, vis: 20000, onnow: 20000, sports: 30000, settings: 20000, vodcats: 90000, voditems: 90000, vodinfo: 30000, vodplay: 20000, vodmine: 90000, vodwatched: 90000, medialibrary:30000, mediashow:30000, mediaepisodes:30000, mediaepisode:30000, mediaedit:30000, mediaplay:45000,
-    mymedia: 60000, plex: 45000, reminders: 15000, recordings: 25000, snaps: 30000, playlist: 120000, share: 120000, input: 10000, backup: 45000, restore: 60000, logs: 30000, subfile: 20000, subs: 15000, quick: 10000, listen: 10000 };
+    mymedia: 60000, plex: 45000, reminders: 15000, recordings: 25000, snaps: 30000, playlist: 120000, share: 120000, input: 10000, backup: 45000, restore: 60000, logs: 30000, subfile: 20000, subs: 15000, quick: 10000, listen: 10000, dialog: 15000 };
   // Logins and backups only travel sealed.
-  var SEALED = { share: 1, playlist: 1, input: 1, backup: 1, restore: 1, settings: 1, logs: 1, mymedia: 1, plex: 1 };
+  var SEALED = { share: 1, playlist: 1, input: 1, backup: 1, restore: 1, settings: 1, logs: 1, mymedia: 1, plex: 1, dialog: 1 };
   function phoneAsk(j, p, reply, sealed) {
     if (!j || typeof j.what !== 'string' || !Object.prototype.hasOwnProperty.call(ASKS, j.what)) return reply(400, { error: 'unknown question', code: 'bad' });
     if (SEALED[j.what] && !sealed) return reply(400, { error: 'This needs a sealed request.', code: 'sealed' });
@@ -629,9 +631,10 @@ function create(opts) {
     });
     srv.timeout = 150000;      // a phone may wait for TiviBro to add a playlist (up to two minutes)
     srv.once('error', function (e) { log({ lv: 'warn', event: 'companion listen failed', port: PORTS[i], e: e.code || e.message }); listen(i + 1, cb); });
-    srv.listen(PORTS[i], '0.0.0.0', function () { server = srv; port = PORTS[i]; cb(null); });
+    srv.listen(PORTS[i], opts.local ? '127.0.0.1' : '0.0.0.0', function () { server = srv; port = PORTS[i]; cb(null); });
   }
   function startUdp() {
+    if (opts.local) return;                              // only this phone's own app: not on the network, not found by others
     try {
       udp = dgram.createSocket({ type: 'udp4', reuseAddr: true });
       udp.on('error', function (e) { log({ lv: 'warn', event: 'companion discovery off', e: e.code || e.message }); try { udp.close(); } catch (x) {} udp = null; });

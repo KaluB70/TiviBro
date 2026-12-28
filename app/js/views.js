@@ -4015,6 +4015,8 @@ var Views = (function () {
     var live = c && mode !== 'vod';
     if (id === 'pause') {
       if (!c || (mode !== 'live' && mode !== 'catchup')) return null;
+      // On a phone the player has its own Pause, so this one is there only with something to go back to.
+      if (typeof Platform !== 'undefined' && Platform.phone && mode === 'live' && !Player.tshift && !Player.liveWindow() && !cuReady(c)) return null;
       var pz = Player.paused || (tsh && !Player.tshift), b = behindText();
       return { label: 'Rewind', v: pz ? T('Paused') : mode === 'catchup' ? T('Catch-up') : b || T('Live'), on: !!(pz || b || mode === 'catchup') };
     }
@@ -4024,8 +4026,10 @@ var Views = (function () {
       if (r && r.status === 'recording') return { label: 'Recording', v: T('since {x}', { x: U.hhmm(r.startedAt || r.start) }), on: true };
       return { label: 'Record', v: p ? T('until {x}', { x: U.hhmm(p.e) }) : T('an hour'), on: false };
     }
+    // Multiview and the scores corner are drawn on this page, which a phone doesn't show.
+    if (typeof Platform !== 'undefined' && Platform.phone && (id === 'multi' || id === 'scores')) return null;
     if (id === 'multi') return live && mode === 'live' && typeof Multiview !== 'undefined' ? { label: 'Multiview', v: Multiview.open ? T('On') : T('more channels'), on: !!Multiview.open } : null;
-    if (id === 'start') return c && c.arch && progNow(c) && mode === 'live' ? { label: 'From start', v: T('catch-up'), on: false } : null;
+    if (id === 'start') return c && c.arch && (typeof Platform === 'undefined' || !Platform.phone || cuReady(c)) && progNow(c) && mode === 'live' ? { label: 'From start', v: T('catch-up'), on: false } : null;
     if (id === 'fav') return c ? { label: 'Favorite', v: L.isFav(c.k) ? T('On') : T('Off'), on: L.isFav(c.k) } : null;
     if (id === 'versions') return c && L.versions(c).length ? { label: 'Other versions', v: versionsSummary(c), on: false } : null;
     if (id === 'scores') return teamPlaying() ? { label: 'Scores', v: Store.settings.sportsBar === false ? T('Off') : T('On'), on: Store.settings.sportsBar !== false } : null;
@@ -4083,6 +4087,40 @@ var Views = (function () {
     else if (id === 'quality') Player.setQuality(+a.q);
     else throw new Error('Unknown quick button');
   }
+  /* The player on a phone (Phone.brief, android/tv PhoneEngine), whose app draws the controls: where playback is, times in
+     ms: { k: 'vod' | 'catchup' | 'live', from, to, at, floor (how far back it goes), now, seek (it can be moved), skip
+     (seconds), behind (seconds behind live) }.  null when there is nothing to say. */
+  function phoneTime() {
+    var skip = +(Store.settings.skip || 30), now = Date.now();
+    if (mode === 'vod' && vod) {
+      var d = Player.duration;
+      return d > 0 ? { k: 'vod', from: 0, to: Math.round(d * 1000), at: Math.round((vs.pending != null ? vs.pending : Player.position) * 1000), seek: 1, skip: skip } : null;
+    }
+    if (mode === 'catchup' && cu) return { k: 'catchup', from: cu.p.s, to: cu.p.e, at: Math.round(cu.p.s + (cu.pending != null ? cu.pending : cu.off + Player.position) * 1000), now: now, seek: 1, skip: skip };
+    if (!playing || mode !== 'live') return null;
+    var tl = timeline(), p = progNow(playing);
+    if (tl) return { k: 'live', from: tl.from, to: tl.to, at: Math.round(tl.at), floor: Math.round(tl.floor), now: now, seek: tl.floor < now - 10000 && (tl.w || tl.rec || cuReady(playing)) ? 1 : 0, skip: skip, behind: behindLive() ? Math.round((now - tl.at) / 1000) : 0 };
+    return p ? { k: 'live', from: p.s, to: p.e, at: now, now: now, seek: 0, skip: skip } : null;
+  }
+  // Its bar let go at time t (as phoneTime gives them), its skip buttons (seconds, back when negative), and Back to live.
+  function phoneSeek(t) {
+    if (mode === 'vod' && vod) { vs.pending = Math.max(0, t / 1000); vodSeekCommit(); }
+    else if (mode === 'catchup' && cu) cuSeek((t - cu.p.s) / 1000 - (cu.pending != null ? cu.pending : cu.off + Player.position));
+    else { var tl = timeline(); if (tl) { scrub = { t: U.clamp(t, tl.floor, tl.now) }; scrubGo(); } }
+  }
+  function phoneSkip(sec) { if (mode === 'vod' && vod) vodSeek(sec); else if (mode === 'catchup' && cu) cuSeek(sec); else if (sec < 0) rewindLive(); else forward(); }
+  function phoneLive() { quickRewind('live'); }
+  /* Play or pause as asked, not the other way round from what is on: its button may be tapped twice, or while the video
+     loads.  Play on an error tries again. */
+  function phonePlay(on) {
+    if (tsh && !Player.tshift) { if (on) tsResume(); return; }
+    if (on && !verr.classList.contains('hidden')) { Player.retryNow(); return; }
+    if (on || !livePause()) Player.setPaused(!on);
+  }
+  // Paused by the viewer (not a video that waits for data).
+  function phonePaused() { return !!(tsh && !Player.tshift) || Player.userPaused; }
+  // Whether channel c's catch-up can be used: it has one, and it didn't fail to answer a moment ago (rewindLive).
+  function cuReady(c) { return !!(c && c.arch) && Date.now() - (cuNo[c.k] || 0) >= CU_NO_MS; }
   // The rewind sheet's buttons: pause or play, back or forward by the skip, back to live, from the start.
   function quickRewind(op, c) {
     if (op === 'play') playPause();
@@ -4512,7 +4550,7 @@ var Views = (function () {
     filterChanged: filterChanged,
     get group() { return curGroup; }, set group(g) { curGroup = g; },
     get full() { return full; }, get tab() { return tab; }, get zone() { return zone; }, get playing() { return playing; }, get lastPlayed() { return lastPlayed; }, get vod() { return vod; }, runAction: runAction,
-    restoreKeys: function () { UI.setHandler(full ? fullKeys : liveKeys); }, subsPhone: subsPhone, quickPhone: quickPhone, quickAct: quickAct,
+    restoreKeys: function () { UI.setHandler(full ? fullKeys : liveKeys); }, subsPhone: subsPhone, quickPhone: quickPhone, quickAct: quickAct, phoneTime: phoneTime, phoneSeek: phoneSeek, phoneSkip: phoneSkip, phoneLive: phoneLive, phonePlay: phonePlay, phonePaused: phonePaused, aspect: function () { return Player.displayFor(aspectTarget()) || ''; },
     // Read-only state for the speed tests (tests/soak/speed.js).
     __sel: function () { return chansVL ? chansVL.sel : 0; }, __gsel: function () { return groupsVL ? groupsVL.sel : 0; }
   };

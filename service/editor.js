@@ -435,7 +435,8 @@ function create(log, ownPort) {
       try { srv.close(); } catch (x) {}
       settled(new Error(e.code === 'EADDRINUSE' ? 'Port ' + port + ' is already in use by another app on the TV.  Pick another port in Settings > Phone app and web editor.' : e.message));
     });
-    srv.listen(port, '0.0.0.0', function () {
+    // On a phone (android/tv PhoneEngine) only the phone's own app opens it, never the network.
+    srv.listen(port, process.env.TIVIBRO_LOCAL === '1' ? '127.0.0.1' : '0.0.0.0', function () {
       st.server = srv; st.port = port;
       log({ lv: 'info', event: 'editor listening', port: port, ips: ips() });
       settled(null);

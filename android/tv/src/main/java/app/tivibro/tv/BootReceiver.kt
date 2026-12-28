@@ -14,6 +14,7 @@ import android.util.Log
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != "android.intent.action.LOCKED_BOOT_COMPLETED") return
+        if (HelperService.onPhone(context)) return             // a phone runs nothing by itself at power-on
         Reminders.reschedule(context)                          // alarms don't survive a restart
         /* Open TiviBro at power-on, as a box's own TV app would (the page's setting, setOpen).  Android 10 and later
            let an app open a screen from here only with "Display over other apps" allowed for it. */

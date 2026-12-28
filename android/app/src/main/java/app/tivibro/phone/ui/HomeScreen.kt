@@ -64,6 +64,7 @@ import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.QrCodeScanner
@@ -161,6 +162,12 @@ fun HomeScreen(
     onRecordings: (String) -> Unit = {},
     /** Search on a TV: its channels, the guide, movies and shows (TvScreen's Search). */
     onSearch: (String) -> Unit = {},
+    /** Starts TiviBro on this phone (null when it is one of [tvs] already, or this build has none). */
+    onHere: (() -> Unit)? = null,
+    /** The device shown now. */
+    onShown: (String) -> Unit = {},
+    /** What plays on this phone, on its card. */
+    herePlayer: @Composable () -> Unit = {},
 ) {
     var refreshing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -216,7 +223,7 @@ fun HomeScreen(
     val prefs = remember { ctx.getSharedPreferences("app", android.content.Context.MODE_PRIVATE) }
     // The TV shown: the one used last.
     val pager = androidx.compose.foundation.pager.rememberPagerState(initialPage = tvs.indexOfFirst { it.tv.id == prefs.getString("homeTv", null) }.coerceAtLeast(0)) { tvs.size }
-    LaunchedEffect(pager.currentPage, tvs.size) { tvs.getOrNull(pager.currentPage)?.let { prefs.edit().putString("homeTv", it.tv.id).apply() } }
+    LaunchedEffect(pager.currentPage, tvs.size) { tvs.getOrNull(pager.currentPage)?.let { prefs.edit().putString("homeTv", it.tv.id).apply(); onShown(it.tv.id) } }
     var switching by remember { mutableStateOf(false) }
     suspend fun toTop() { tvs.getOrNull(pager.currentPage)?.let { lists[it.tv.id]?.animateScrollToItem(0) } }
     fun checkNow() {
@@ -259,6 +266,7 @@ fun HomeScreen(
                 title = { Image(painterResource(R.drawable.wordmark), contentDescription = "TiviBro", modifier = Modifier.height(26.dp)) },
                 actions = {
                     // One TV: Add a TV up here.  Several: it's in the list of TVs (tap the TV's name).
+                    if (onHere != null && tvs.isNotEmpty()) IconButton(onClick = onHere) { Icon(Icons.Rounded.PhoneAndroid, contentDescription = tr("Watch on this phone"), tint = Muted) }
                     if (tvs.size == 1) IconButton(onClick = onAdd) { Icon(Icons.Rounded.Add, contentDescription = tr("Add a TV"), tint = Muted) }
                     IconButton(onClick = { about = true }) { Icon(Icons.Rounded.Info, contentDescription = tr("About and licenses"), tint = Muted) }
                 },
@@ -268,7 +276,7 @@ fun HomeScreen(
         snackbarHost = { SnackbarHost(snack) },
     ) { pad ->
         if (tvs.isEmpty()) {
-            Empty(Modifier.padding(pad), onScan, onFind)
+            Empty(Modifier.padding(pad), onScan, onFind, onHere)
             return@Scaffold
         }
         PullToRefreshBox(
@@ -276,8 +284,10 @@ fun HomeScreen(
             onRefresh = { scope.launch { refreshing = true; onRefresh(); delay(400); refreshing = false } },
             modifier = Modifier.padding(pad).fillMaxSize(),
         ) {
-            androidx.compose.foundation.pager.HorizontalPager(state = pager, key = { tvs[it].tv.id }, verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxSize()) { page ->
-                val u = tvs[page]
+            /* A device added or removed: the pager counts the pages anew before it has this list, so for a moment it asks for
+               one that isn't there (the app closed as This phone was added beside a TV). */
+            androidx.compose.foundation.pager.HorizontalPager(state = pager, key = { tvs.getOrNull(it)?.tv?.id ?: "page:$it" }, verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxSize()) { page ->
+                val u = tvs.getOrNull(page) ?: return@HorizontalPager
                 LazyColumn(state = lists.getOrPut(u.tv.id) { androidx.compose.foundation.lazy.LazyListState() }, contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 32.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxSize()) {
                     item(key = "app-update") {
@@ -291,7 +301,7 @@ fun HomeScreen(
                             bleLog = bleLog, onBleListen = onBleListen, onAddress = onAddress, onOff = onOff, onRecordings = onRecordings, onTabAt = onTabAt,
                             appUpdate = if (BuildConfig.SELF_UPDATE) AppUpdateTile(checking, rel != null && relHidden.not(), ::checkNow)
                                 else AppUpdateTile(checking, playNew && relHidden.not(), ::checkPlay),
-                            position = page, count = tvs.size, onSwitch = { switching = true }, onSetup = onSetup)
+                            position = page, count = tvs.size, onSwitch = { switching = true }, onSetup = onSetup, herePlayer = herePlayer)
                     }
                     if (tvs.size > 1) item(key = "dots") { PageDots(tvs.size, page) }
                     if (u.power == Power.ON) item(key = "soon") { ComingUp(u.tv.id) { onReminders(u.tv.id) } }
@@ -301,7 +311,7 @@ fun HomeScreen(
     }
     if (switching) TvSwitchSheet(tvs, pager.currentPage,
         onPick = { i -> switching = false; scope.launch { pager.animateScrollToPage(i) } },
-        onWake = onWake, onOpen = onOpen, onAdd = onAdd, onDismiss = { switching = false })
+        onWake = onWake, onOpen = onOpen, onAdd = onAdd, onDismiss = { switching = false }, onHere = onHere)
 }
 
 /** The search box at the top of the home screen: tapping it opens Search on this TV. */
@@ -321,7 +331,7 @@ private fun SearchBar(onClick: () -> Unit) {
 /* First run: no TV yet.  Three short steps, then the two ways to pair (scan the TV's code, or find it on
    the network), and a link for anyone who hasn't put TiviBro on the TV yet. */
 @Composable
-private fun Empty(modifier: Modifier, onScan: () -> Unit, onFind: () -> Unit) {
+private fun Empty(modifier: Modifier, onScan: () -> Unit, onFind: () -> Unit, onHere: (() -> Unit)? = null) {
     val uri = androidx.compose.ui.platform.LocalUriHandler.current
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Box(Modifier.size(88.dp).clip(CircleShape).background(Panel2), contentAlignment = Alignment.Center) {
@@ -353,6 +363,12 @@ private fun Empty(modifier: Modifier, onScan: () -> Unit, onFind: () -> Unit) {
         Spacer(Modifier.height(12.dp))
         OutlinedButton(onClick = onFind, modifier = Modifier.fillMaxWidth().height(54.dp)) {
             Icon(Icons.Rounded.Search, null); Spacer(Modifier.width(10.dp)); Text(tr("Find TVs on this network"))
+        }
+        if (onHere != null) {
+            Spacer(Modifier.height(12.dp))
+            OutlinedButton(onClick = onHere, modifier = Modifier.fillMaxWidth().height(54.dp)) {
+                Icon(Icons.Rounded.PhoneAndroid, null); Spacer(Modifier.width(10.dp)); Text(tr("Watch on this phone"))
+            }
         }
         Spacer(Modifier.height(14.dp))
         TextButton(onClick = { runCatching { uri.openUri("https://tivibro.app/install") } }) { Text(tr("TiviBro isn't on my TV yet")) }
@@ -501,6 +517,7 @@ private fun TvCard(
     /** Which of [count] TVs this is; [onSwitch] opens the list of them (tapping the name, with several). */
     position: Int = 0, count: Int = 1, onSwitch: () -> Unit = {},
     onSetup: (String) -> Unit = {},
+    herePlayer: @Composable () -> Unit = {},
 ) {
     var addressing by remember { mutableStateOf<String?>(null) }
     val tv = u.tv
@@ -518,7 +535,7 @@ private fun TvCard(
         Column(Modifier.padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // The TV's icon on the card itself (no chip behind it): lit while the TV is on.
-                Icon(Icons.Rounded.Tv, null, tint = if (u.power == Power.ON || u.power == Power.STARTING) Accent else Muted, modifier = Modifier.size(28.dp))
+                Icon(if (tv.local) Icons.Rounded.PhoneAndroid else Icons.Rounded.Tv, null, tint = if (u.power == Power.ON || u.power == Power.STARTING) Accent else Muted, modifier = Modifier.size(28.dp))
                 Spacer(Modifier.width(14.dp))
                 // The name: with several TVs, tap it for the list of them (▾).
                 Column(Modifier.weight(1f).then(if (count > 1) Modifier.clickable(onClickLabel = tr("Your TVs"), onClick = onSwitch) else Modifier)) {
@@ -544,7 +561,7 @@ private fun TvCard(
                 }
                 if (u.busy != null || u.power == Power.WAKING || u.power == Power.CHECKING || u.power == Power.STARTING) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                 // Power: off when it's on, on when it's off (and can be woken).
-                if ((u.power == Power.ON && u.canOff) || (u.power == Power.OFF && tv.canWake())) {
+                if (!tv.local && (u.power == Power.ON && u.canOff) || (u.power == Power.OFF && tv.canWake())) {
                     val on = u.power == Power.ON
                     IconButton(onClick = { if (on) onOff(tv.id) else onWake(tv.id) }, modifier = Modifier.padding(start = 4.dp).size(44.dp).clip(CircleShape).background(Panel2)) {
                         Icon(Icons.Rounded.PowerSettingsNew, if (on) tr("Turn off") else tr("Turn on"), tint = if (on) Bad else Good)
@@ -553,22 +570,27 @@ private fun TvCard(
                 Box {
                     IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, tr("More")) }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        if (u.offersOn()) DropdownMenuItem(text = { Text(tr("Turn on")) }, leadingIcon = { Icon(Icons.Rounded.PowerSettingsNew, null) }, onClick = { menu = false; onWake(tv.id) })
-                        if (u.power == Power.ON && u.canOff) DropdownMenuItem(text = { Text(tr("Turn off")) }, leadingIcon = { Icon(Icons.Rounded.PowerSettingsNew, null) }, onClick = { menu = false; onOff(tv.id) })
-                        if (u.power == Power.ON) DropdownMenuItem(text = { Text(if (u.tivibroOpen) tr("Show TiviBro on the TV") else tr("Open TiviBro on the TV")) }, leadingIcon = { Icon(Icons.Rounded.PlayArrow, null) }, onClick = { menu = false; onOpen(tv.id) })
+                        if (u.offersOn() && !tv.local) DropdownMenuItem(text = { Text(tr("Turn on")) }, leadingIcon = { Icon(Icons.Rounded.PowerSettingsNew, null) }, onClick = { menu = false; onWake(tv.id) })
+                        if (u.power == Power.ON && u.canOff && !tv.local) DropdownMenuItem(text = { Text(tr("Turn off")) }, leadingIcon = { Icon(Icons.Rounded.PowerSettingsNew, null) }, onClick = { menu = false; onOff(tv.id) })
+                        if (u.power == Power.ON && !tv.local) DropdownMenuItem(text = { Text(if (u.tivibroOpen) tr("Show TiviBro on the TV") else tr("Open TiviBro on the TV")) }, leadingIcon = { Icon(Icons.Rounded.PlayArrow, null) }, onClick = { menu = false; onOpen(tv.id) })
                         if (tv.bt.isNotBlank()) DropdownMenuItem(text = { Text(tr("Bluetooth log")) }, leadingIcon = { Icon(Icons.Rounded.Bluetooth, null) }, onClick = { menu = false; logText = bleLog() })
-                        DropdownMenuItem(text = { Text(tr("The TV's address")) }, leadingIcon = { Icon(Icons.Rounded.Edit, null) }, onClick = { menu = false; addressing = tv.host + if (tv.port != 47810) ":" + tv.port else "" })
+                        if (!tv.local) DropdownMenuItem(text = { Text(tr("The TV's address")) }, leadingIcon = { Icon(Icons.Rounded.Edit, null) }, onClick = { menu = false; addressing = tv.host + if (tv.port != 47810) ":" + tv.port else "" })
+                        // Asking before mobile data is used, once it was answered with Don't ask again.
+                        if (tv.local) app.tivibro.phone.local.Local.engine?.let { e ->
+                            val c = LocalContext.current
+                            if (e.dataAlways(c)) DropdownMenuItem(text = { Text(tr("Ask before using mobile data")) }, leadingIcon = { Icon(Icons.Rounded.Info, null) }, onClick = { menu = false; e.setDataAlways(c, false) })
+                        }
                         // The TV the Quick Settings tile works (ticked: this one); it used to be a line under the TV's name.
-                        DropdownMenuItem(text = { Text(tr("Use for the Quick Settings tile")) }, leadingIcon = { Icon(Icons.Rounded.Tv, null) },
+                        if (!tv.local) DropdownMenuItem(text = { Text(tr("Use for the Quick Settings tile")) }, leadingIcon = { Icon(Icons.Rounded.Tv, null) },
                             trailingIcon = { if (isTile) Icon(Icons.Rounded.Check, tr("In use"), tint = Accent) }, onClick = { menu = false; onTile(tv.id) })
-                        DropdownMenuItem(text = { Text(tr("Forget this TV")) }, leadingIcon = { Icon(Icons.Rounded.LinkOff, null) }, onClick = { menu = false; confirm = true })
+                        DropdownMenuItem(text = { Text(if (tv.local) tr("Stop using this phone as a player") else tr("Forget this TV")) }, leadingIcon = { Icon(Icons.Rounded.LinkOff, null) }, onClick = { menu = false; confirm = true })
                     }
                 }
             }
             Spacer(Modifier.height(16.dp))
             when (u.power) {
                 Power.UNPAIRED -> Button(onClick = { onRepair(tv.id) }, modifier = Modifier.fillMaxWidth()) { Text(tr("Pair again")) }
-                Power.STARTING -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Power.STARTING -> if (!tv.local) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     // The TV is on, but the helper TiviBro talks through hasn't started yet (it starts by itself
                     // shortly after the TV turns on, or at once when TiviBro is opened).
                     Text(tr("The TV is on.  TiviBro's connection starts by itself within a minute or so, or at once when you open TiviBro on the TV."), style = MaterialTheme.typography.bodySmall, color = Muted)
@@ -596,7 +618,7 @@ private fun TvCard(
                     val on = u.power == Power.ON
                     // A cell is a shortcut, the App update tile, or Listen on this phone.
                     // Guide first, then the rest; at most two rows of four, the eighth tile More with the others in a sheet.
-                    val all: List<Any> = Shortcut.forTv(u.caps).filter { it != Shortcut.REMOTE } + listOfNotNull(appUpdate) + listOf(ListenCell)
+                    val all: List<Any> = Shortcut.forTv(u.caps).filter { it != Shortcut.REMOTE } + listOfNotNull(appUpdate) + listOf(ListenCell).filter { !tv.local }
                     val grid: List<Any> = if (all.size > 8) all.take(7) + MoreCell else all
                     val extra = if (all.size > 8) all.drop(7) else emptyList()
                     fun open(sc: Shortcut) = when (sc) {
@@ -615,10 +637,10 @@ private fun TvCard(
                                 Button(onClick = { onSetup(tv.id) }, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text(tr("Set up {x}", "x" to tv.name), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                             }
                         }
-                        NowOnTv(u) { sec -> onTabAt(tv.id, plexTabFor(sec), sec) }
+                        if (tv.local) herePlayer() else NowOnTv(u) { sec -> onTabAt(tv.id, plexTabFor(sec), sec) }
                         // The one used most: the Remote, across the card.
                         Button(onClick = { open(Shortcut.REMOTE) }, enabled = on, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth().height(56.dp)) {
-                            Icon(Icons.Rounded.SettingsRemote, null); Spacer(Modifier.width(10.dp)); Text(Shortcut.REMOTE.label, fontWeight = FontWeight.Bold)
+                            Icon(if (tv.local) Icons.Rounded.PlayArrow else Icons.Rounded.SettingsRemote, null); Spacer(Modifier.width(10.dp)); Text(if (tv.local) tr("Channels") else Shortcut.REMOTE.label, fontWeight = FontWeight.Bold)
                         }
                         Spacer(Modifier.height(4.dp))
                         grid.chunked(4).forEach { row ->
@@ -695,7 +717,7 @@ private fun TvCard(
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false },
         title = { Text(tr("Forget {x}?", "x" to tv.name)) },
-        text = { Text(tr("This phone is removed from the TV too.  You can pair again any time.")) },
+        text = { Text(if (tv.local) tr("Your TVs stay.  The playlists on this phone are kept for the next time you watch here.") else tr("This phone is removed from the TV too.  You can pair again any time.")) },
         confirmButton = { TextButton(onClick = { confirm = false; onForget(tv.id) }) { Text(tr("Forget"), color = Bad) } },
         dismissButton = { TextButton(onClick = { confirm = false }) { Text(tr("Cancel")) } },
         containerColor = Panel,
