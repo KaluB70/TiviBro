@@ -19,7 +19,7 @@ async function enable(page) {
   const current = page.locator('#modal .mi.focus');
   await helpers(page).press('blue', '', 0);
   await current.waitFor();
-  for (let i = 0; i < 28 && !(await current.innerText()).includes('Darts'); i++) await page.keyboard.press('ArrowDown');
+  for (let i = 0; i < 80 && !(await current.innerText()).includes('Darts'); i++) await page.keyboard.press('ArrowDown');
   assert.match(await current.innerText(), /Darts/);
   await page.keyboard.press('Enter');
   await current.filter({ hasText: 'Show Darts' }).waitFor();

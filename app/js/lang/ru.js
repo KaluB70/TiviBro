@@ -3017,6 +3017,8 @@ I18n.add('ru', {
   "Turn the screen off instead": "Вместо этого выключать экран",
   "With nothing playing, the screen goes off as the TV's own Screen off does, rather than show a look.  Any button turns it back on.  Over a paused video the looks below still show.": "Когда ничего не играет, экран гаснет, как при функции «Выключить экран» телевизора, вместо заставки.  Любая кнопка включает его снова.  Над видео на паузе по-прежнему показываются заставки ниже.",
   "Cricket": "Крикет",
+  "Darts": "Дартс",
+  "Your guide has no darts for the next week.  Blue picks the leagues.": "В вашей программе нет дартса на ближайшую неделю.  Синяя кнопка выбирает лиги.",
   "Every session": "Все сессии",
   "Formula 1": "Формула-1",
   "Formula 1 sessions": "Сессии Формулы-1",
@@ -6012,7 +6014,5 @@ I18n.add('ru', {
   "Shelf hidden.  Arrange home shelves brings it back.": "Полка скрыта.  Упорядочить полки главной вернёт её.",
   "TiviBro comes up by itself when you wake the box with the remote, over the home screen.  The same Display over other apps permission as above.": "TiviBro открывается сам поверх главного экрана, когда вы будите приставку пультом.  То же разрешение Поверх других приложений, что и выше.",
   "Not in this season's lists": "Нет в списках этого сезона",
-  "Soccer club #{x}": "Футбольный клуб № {x}",
-  "Darts": "Дартс",
-  "Your guide has no darts for the next week.  Blue picks the leagues.": "В вашей программе нет дартса на ближайшую неделю.  Синяя кнопка выбирает лиги."
+  "Soccer club #{x}": "Футбольный клуб № {x}"
 });

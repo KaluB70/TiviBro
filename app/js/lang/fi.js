@@ -703,6 +703,8 @@ I18n.add('fi', {
   "Creator": "Luoja",
   "Credits skipped": "Lopputekstit ohitettu",
   "Cricket": "Kriketti",
+  "Darts": "Darts",
+  "Your guide has no darts for the next week.  Blue picks the leagues.": "Ohjelmaoppaassasi ei ole dartsia seuraavan viikon aikana.  Sininen valitsee sarjat.",
   "Critics {x}": "Kriitikot {x}",
   "Croatian": "Kroatia",
   "Curtains of light over mountains, mirrored in a lake.  A video: downloads about 18 MB to the TV the first time (needs the network helper).": "Valoverhoja vuorten yllä, heijastuen järveen.  Video: lataa televisioon noin 18 Mt ensimmäisellä kerralla (vaatii verkkoapurin).",
@@ -6369,7 +6371,5 @@ I18n.add('fi', {
   "Shelf hidden.  Arrange home shelves brings it back.": "Hylly piilotettu.  Järjestä etusivun hyllyt tuo sen takaisin.",
   "TiviBro comes up by itself when you wake the box with the remote, over the home screen.  The same Display over other apps permission as above.": "TiviBro aukeaa itsestään aloitusnäytön päälle, kun herätät boksin kaukosäätimellä.  Sama Näytä muiden sovellusten päällä -lupa kuin yllä.",
   "Not in this season's lists": "Ei tämän kauden listoilla",
-  "Soccer club #{x}": "Jalkapalloseura nro {x}",
-  "Darts": "Darts",
-  "Your guide has no darts for the next week.  Blue picks the leagues.": "Ohjelmaoppaassasi ei ole dartsia seuraavan viikon aikana.  Sininen valitsee sarjat."
+  "Soccer club #{x}": "Jalkapalloseura nro {x}"
 });

@@ -2816,6 +2816,8 @@ I18n.add('de', {
   "Turn the screen off instead": "Stattdessen den Bildschirm ausschalten",
   "With nothing playing, the screen goes off as the TV's own Screen off does, rather than show a look.  Any button turns it back on.  Over a paused video the looks below still show.": "Wenn nichts läuft, geht der Bildschirm aus wie beim Bildschirm-aus des TVs, statt ein Motiv zu zeigen.  Jede Taste schaltet ihn wieder ein.  Über einem pausierten Video erscheinen weiter die Motive unten.",
   "Cricket": "Cricket",
+  "Darts": "Darts",
+  "Your guide has no darts for the next week.  Blue picks the leagues.": "Dein Programmführer hat in der nächsten Woche kein Darts.  Blau wählt die Ligen.",
   "Every session": "Jede Session",
   "Formula 1": "Formel 1",
   "Formula 1 sessions": "Formel-1-Sessions",
@@ -5979,7 +5981,5 @@ I18n.add('de', {
   "Shelf hidden.  Arrange home shelves brings it back.": "Regal ausgeblendet.  Mit Startseiten-Regale anordnen kommt es zurück.",
   "TiviBro comes up by itself when you wake the box with the remote, over the home screen.  The same Display over other apps permission as above.": "TiviBro startet von selbst über dem Startbildschirm, wenn du die Box mit der Fernbedienung weckst.  Dieselbe Berechtigung Über anderen Apps einblenden wie oben.",
   "Not in this season's lists": "Diese Saison nicht gelistet",
-  "Soccer club #{x}": "Fußballverein Nr. {x}",
-  "Darts": "Darts",
-  "Your guide has no darts for the next week.  Blue picks the leagues.": "Dein Programmführer hat in der nächsten Woche kein Darts.  Blau wählt die Ligen."
+  "Soccer club #{x}": "Fußballverein Nr. {x}"
 });

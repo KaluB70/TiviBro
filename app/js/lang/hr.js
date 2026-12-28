@@ -2799,6 +2799,8 @@ I18n.add('hr', {
   "Turn the screen off instead": "Umjesto toga isključi zaslon",
   "With nothing playing, the screen goes off as the TV's own Screen off does, rather than show a look.  Any button turns it back on.  Over a paused video the looks below still show.": "Kad ništa ne svira, zaslon se gasi kao s TV-ovom funkcijom Isključi zaslon, umjesto da prikazuje izgled.  Bilo koja tipka ga ponovno uključuje.  Preko pauziranog videa i dalje se prikazuju izgledi ispod.",
   "Cricket": "Kriket",
+  "Darts": "Pikado",
+  "Your guide has no darts for the next week.  Blue picks the leagues.": "Vaš vodič nema pikada za sljedeći tjedan.  Plava bira lige.",
   "Every session": "Svaka sesija",
   "Formula 1": "Formula 1",
   "Formula 1 sessions": "Sesije Formule 1",
@@ -5965,7 +5967,5 @@ I18n.add('hr', {
   "Shelf hidden.  Arrange home shelves brings it back.": "Polica je skrivena.  Posloži police početne vraća je.",
   "TiviBro comes up by itself when you wake the box with the remote, over the home screen.  The same Display over other apps permission as above.": "TiviBro se sam otvara preko početnog zaslona kad probudite uređaj daljinskim.  Ista dozvola Prikaz preko drugih aplikacija kao gore.",
   "Not in this season's lists": "Nije na popisima za ovu sezonu",
-  "Soccer club #{x}": "Nogometni klub br. {x}",
-  "Darts": "Pikado",
-  "Your guide has no darts for the next week.  Blue picks the leagues.": "Vaš vodič nema pikada za sljedeći tjedan.  Plava bira lige."
+  "Soccer club #{x}": "Nogometni klub br. {x}"
 });

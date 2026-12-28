@@ -2799,6 +2799,8 @@ I18n.add('ar', {
   "Turn the screen off instead": "إطفاء الشاشة بدلًا من ذلك",
   "With nothing playing, the screen goes off as the TV's own Screen off does, rather than show a look.  Any button turns it back on.  Over a paused video the looks below still show.": "عندما لا يُشغَّل شيء، تنطفئ الشاشة كما يفعل خيار إطفاء الشاشة في التلفاز، بدلًا من عرض مظهر.  أي زر يعيد تشغيلها.  فوق فيديو متوقف مؤقتًا تظل المظاهر أدناه تظهر.",
   "Cricket": "الكريكيت",
+  "Darts": "رمي السهام",
+  "Your guide has no darts for the next week.  Blue picks the leagues.": "لا يوجد رمي سهام في دليلك للأسبوع القادم.  الزر الأزرق يختار الدوريات.",
   "Every session": "كل الجلسات",
   "Formula 1": "الفورمولا 1",
   "Formula 1 sessions": "جلسات الفورمولا 1",
@@ -5965,7 +5967,5 @@ I18n.add('ar', {
   "Shelf hidden.  Arrange home shelves brings it back.": "تم إخفاء الرف.  ترتيب رفوف الرئيسية يعيده.",
   "TiviBro comes up by itself when you wake the box with the remote, over the home screen.  The same Display over other apps permission as above.": "يفتح TiviBro من تلقاء نفسه فوق الشاشة الرئيسية عند إيقاظ الجهاز بجهاز التحكم.  نفس إذن العرض فوق التطبيقات الأخرى كما في الأعلى.",
   "Not in this season's lists": "غير مدرج في قوائم هذا الموسم",
-  "Soccer club #{x}": "نادي كرة القدم رقم {x}",
-  "Darts": "رمي السهام",
-  "Your guide has no darts for the next week.  Blue picks the leagues.": "لا يوجد رمي سهام في دليلك للأسبوع القادم.  الزر الأزرق يختار الدوريات."
+  "Soccer club #{x}": "نادي كرة القدم رقم {x}"
 });

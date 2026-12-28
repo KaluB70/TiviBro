@@ -2813,6 +2813,8 @@ I18n.add('tr', {
   "Turn the screen off instead": "Bunun yerine ekranı kapat",
   "With nothing playing, the screen goes off as the TV's own Screen off does, rather than show a look.  Any button turns it back on.  Over a paused video the looks below still show.": "Hiçbir şey oynatılmıyorken, bir görünüm göstermek yerine ekran TV'nin kendi Ekranı kapat özelliğindeki gibi kapanır.  Herhangi bir tuş onu yeniden açar.  Duraklatılmış bir videonun üzerinde aşağıdaki görünümler yine gösterilir.",
   "Cricket": "Kriket",
+  "Darts": "Dart",
+  "Your guide has no darts for the next week.  Blue picks the leagues.": "Rehberinizde önümüzdeki hafta için dart yok.  Mavi tuş ligleri seçer.",
   "Every session": "Her seans",
   "Formula 1": "Formula 1",
   "Formula 1 sessions": "Formula 1 seansları",
@@ -5977,7 +5979,5 @@ I18n.add('tr', {
   "Shelf hidden.  Arrange home shelves brings it back.": "Raf gizlendi.  Ana sayfa raflarını düzenle onu geri getirir.",
   "TiviBro comes up by itself when you wake the box with the remote, over the home screen.  The same Display over other apps permission as above.": "Kutuyu kumandayla uyandırdığınızda TiviBro ana ekranın üzerinde kendiliğinden açılır.  Yukarıdakiyle aynı Diğer uygulamaların üzerinde göster izni.",
   "Not in this season's lists": "Bu sezonun listelerinde yok",
-  "Soccer club #{x}": "Futbol kulübü #{x}",
-  "Darts": "Dart",
-  "Your guide has no darts for the next week.  Blue picks the leagues.": "Rehberinizde önümüzdeki hafta için dart yok.  Mavi tuş ligleri seçer."
+  "Soccer club #{x}": "Futbol kulübü #{x}"
 });
