@@ -203,9 +203,10 @@ picture 0.05 0.12 0.95 0.30 || fail "the movie does not play"
 echo "movie: picture after $((SECONDS - T0)) s; $(grep 'movie opened' /tmp/mock.txt | tail -1)"; shot 18-movie
 grep -q "most 1$" <(grep 'movie opened' /tmp/mock.txt | tail -1) || fail "the movie was read by two connections at once"
 [ "$(adb logcat -d | grep -cE "tivibro:player\] Start \"($MV)")" -le 1 ] || fail "the movie was started more than once"
+# (While paused the buttons stay, so Play is tapped at once.)
 for i in 1 2 3; do
   press "Pause"; sleep 2; state | grep -qE "PAUSED|state=2" || { state; fail "Pause did not pause the movie ($i)"; }
-  press "Play"; sleep 3; state | grep -qE "PLAYING|state=3" || { state; fail "Play did not play the movie ($i)"; }
+  tap "Play"; sleep 3; state | grep -qE "PLAYING|state=3" || { state; fail "Play did not play the movie ($i)"; }
 done
 adb shell cmd media_session dispatch pause; adb shell cmd media_session dispatch pause; sleep 2
 state | grep -qE "PAUSED|state=2" || { state; fail "pause asked twice did not pause"; }
