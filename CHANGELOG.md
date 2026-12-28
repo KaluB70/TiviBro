@@ -22,6 +22,7 @@
 - **[All] Coloured icons in Settings, if you like**: **Settings > Appearance > Coloured icons** gives each section's icon a colour of its own again.  Off by default.
 - **[Android TV] Doubling 25 and 30 fps can be turned off**: with frame rate matching on, **Settings > Playback > The box's player > Double 25 and 30 fps** off gives the TV 25 or 30 Hz as the channel is, for TVs that smooth motion themselves.
 - **[All] Cancel on "Exit TiviBro?" gives the screen its buttons back**: asked from the side menu, the arrows went on moving in the closed menu.
+- **[Phone app] A second update in a row can be installed**: with a still newer version out after an update, the card said "Updated.  If TiviBro closed, open it again." and had no **Update now** until the app was closed.
 
 ## 0.6.0 (alpha 382, 2026-12-27)
 
