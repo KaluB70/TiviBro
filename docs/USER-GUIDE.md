@@ -1732,6 +1732,9 @@ Colours and themes first, then the screen, which screen TiviBro opens on, where 
 | **Background** | **Midnight** · Black (OLED) · Slate · Ocean · Forest · Plum · Mocha · High contrast · Classic (1.0) | The whole palette behind everything.  *Black* is true black for OLED TVs; *High contrast* is the easiest to read. |
 | **Focus style** | **Filled** · Filled with outline | The outline adds a white ring to whatever is selected, easier to spot from across the room. |
 | **Coloured icons** | **Off** · On | Each Settings section's icon in a colour of its own, instead of one soft grey. |
+| **Tiles side by side** | **Automatic** · 2 · 3 · 4 · 5 · 6 | How many sections the Settings screen shows on a line.  Automatic: four, or three when there is less room. |
+| **Space at the sides** | **None** · A little · More | Moves the Settings screen's tiles in towards the middle.  Not while a channel plays in the corner. |
+| **Long text on the tiles** | **Scroll on the selected tile** · Show it all on more lines · Cut off with … | What the Settings screen does with words that don't fit on their tile. |
 | **Burn-in protection** | **Pixel shift and dimming** · Pixel shift only · Off | For OLED TVs left on the guide or a menu: every 90 seconds the screen moves a few pixels (4 at most), and after 10 minutes without a key press it dims until you press one (that key only wakes it), unless the screensaver below is on.  Fullscreen video is left alone. |
 | **Screensaver** | | Its own page under **Screensaver**, with the settings below.  See [Screensaver](#screensaver). |
 | **Screensaver** *(on its page)* | **On** · Off | TiviBro's own screensaver for OLED TVs.  Off: the screen dims instead (Burn-in protection). |
