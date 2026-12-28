@@ -3,9 +3,9 @@ name: This phone
 # TiviBro playing on the phone itself (android/tv PhoneEngine, android/app local/ and LocalPlayer.kt): built, and tried on
 # an emulator against the mock provider, with a picture (tests/android/this-phone.sh).  Keeps a test APK for ARM phones
 # (debug key, app.tivibro.phone.thisphone: it installs beside the released app and TiviBro Dev).
+# Started by hand (gh workflow run this-phone.yml --ref BRANCH), before a release: it takes about a quarter of an hour, and
+# a run for every push sent an email for each one that failed halfway through a change.
 on:
-  push:
-    branches: [feature/this-phone]
   workflow_dispatch:
 
 permissions:
