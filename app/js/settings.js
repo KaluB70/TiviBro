@@ -45,6 +45,9 @@ var Settings = (function () {
       ['off', 'play', 'stay'], ['Off', 'While playing', 'Stay switched'], boxRate, function (v) { s.boxRate = v; delete s.boxMatchRate; save(); }));
     if (boxRate() !== 'off') out.push(choice('Wait after switching', 'Some TVs and receivers take a moment to show the picture and play the sound after the frame rate changes.  The video waits this long, so the start isn\'t missed.',
       [0, 1, 2, 3, 5], ['No wait', '1 second', '2 seconds', '3 seconds', '5 seconds'], function () { return +s.boxRateWait || 0; }, function (v) { s.boxRateWait = v; save(); }));
+    // issue #565: doubling 25 and 30 fps defeats a TV's motion smoothing, so it can be turned off.
+    if (boxRate() !== 'off') out.push(toggle('Double 25 and 30 fps', 'Plays 25 and 30 fps channels at 50 and 60 Hz.  Turn it off if your TV smooths motion itself: it then gets 25 or 30 Hz, as the channel is.',
+      function () { return s.boxRateDouble !== false; }, function (v) { s.boxRateDouble = v; save(); }));
     out.push(choice('Video decoder', 'Hardware is the box\'s own video chip: smooth 4K and HDR.  Software can play a channel the chip shows wrong (green or broken pictures), with more work for the box.',
       ['hw', 'sw'], ['Hardware first', 'Software first'], function () { return s.boxDecoder || 'hw'; }, function (v) { s.boxDecoder = v; save(); }));
     out.push(toggle('Tunneled playback', 'The video chip keeps sound and picture together itself: smoother 4K on some boxes, like the Shield.  Not used while dialogue boost, night mode or even volume is on.  Turn it off if channels stutter or have no sound.',
@@ -2310,15 +2313,20 @@ var Settings = (function () {
       function () { return /^(race|qual|all)$/.test(s.f1Sessions || '') ? s.f1Sessions : 'qual'; }, function (v) { s.f1Sessions = v; apply(); if (s.teamsRemind) Watch.scan(true); }));
     lgs.forEach(function (lg) {
       var n = Teams.inLeague(lg.id).filter(function (x) { return Teams.follows(x.id); }).length;
+      // Soccer: the clubs by league, and the national teams by region, a page each (discussion #581).
+      if (lg.id === 'soccer') {
+        n += Teams.inLeague('nations').filter(function (x) { return Teams.follows(x.id); }).length;
+        return out.push(page('Soccer', 'Europe\'s clubs and the national teams', 'Soccer', soccerPage, function () { return n ? n + ' followed ›' : '›'; }));
+      }
       out.push(page(lg.name, lg.own ? lg.own + ' teams have their own channel' : 'Games only, no team channels', I18n.raw(I18n.t('{x} teams', { x: I18n.t(lg.name) })), function () { return leaguePage(lg.id); },
         function () { return n ? n + ' followed ›' : '›'; }));
     });
     mine.forEach(function (x) {
-      out.push(action(I18n.raw(x.name), x.league.toUpperCase() + (Teams.hasChannel(x.id) ? '' : '   ·   no channel of its own here, games only'), function () {
+      out.push(action(I18n.raw(x.name), I18n.t(Teams.placeOf(x)) + (Teams.hasChannel(x.id) ? '' : '   ·   no channel of its own here, games only'), function () {
         Teams.follow(x.id, false); U.toast('Stopped following the ' + x.name); relist(); build();
       }, function () { return 'Unfollow'; }));
     });
-    out.push(info('The main North American leagues (NFL, NBA, NHL, MLB, WNBA and MLS), college football (the FBS schools), men\'s college basketball (those schools and the main Division I ones without FBS football), cricket (the national sides, men\'s and women\'s, and the big T20 leagues\' teams) and Formula 1.  Other college sports, women\'s college games, junior and minor league teams, and other leagues aren\'t in it yet.', ''));
+    out.push(info('The main North American leagues (NFL, NBA, NHL, MLB, WNBA and MLS), college football (the FBS schools), men\'s college basketball (those schools and the main Division I ones without FBS football), cricket (the national sides, men\'s and women\'s, and the big T20 leagues\' teams), Formula 1, and soccer (the clubs of Europe\'s big leagues and cups, and the national teams).  Other college sports, women\'s college games, junior and minor league teams, and other leagues aren\'t in it yet.', ''));
     out.push(head('While you watch'));
     out = out.concat(also('notices', ['My teams\' scores while watching']));
     if (s.sportsBar !== false) out.push(choice('Where the scores go', 'The corner of the screen.  Pick one your channels\' own logos and scores don\'t use.', ['tl', 'tr', 'bl', 'br'], ['Top left', 'Top right', 'Bottom left', 'Bottom right'],
@@ -2374,7 +2382,7 @@ var Settings = (function () {
     }
     // One team's page: its switches, then Hide scores.
     function teamPage(t) {
-      var k = keys(), rows = [info(I18n.raw(t.league.toUpperCase()), '')];
+      var k = keys(), rows = [info(Teams.placeOf(t), '')];
       function get(key) { return function () { return !off(key, t.id); }; }
       function set(key) { return function (v) { setOff(key, t.id, !v); }; }
       if (k.indexOf('sportsBarOff') >= 0) rows.push(toggle('Score in the corner', 'While you watch another channel full screen.', get('sportsBarOff'), set('sportsBarOff')));
@@ -2389,10 +2397,27 @@ var Settings = (function () {
       return page(I18n.raw(t.name), I18n.raw(summary(t)), I18n.raw(t.name), function () { return teamPage(t); });
     }));
   }
-  function leaguePage(lg) {
+  /* Soccer (discussion #581): National teams (a page per region), then a page per league of clubs.  A club followed
+     once has all its games: its league, its country's cups and Europe's. */
+  function soccerPage() {
+    function count(list) { var n = list.filter(function (x) { return Teams.follows(x.id); }).length; return function () { return n ? n + ' followed ›' : '›'; }; }
+    var out = [info('Follow a club once for all its games: its league, its country\'s cups and Europe\'s cups.', '')];
+    out.push(page('National teams', 'By region, and the women\'s national teams', 'National teams', function () {
+      return Teams.NATION_ZONES.map(function (z) {
+        return page(z[1], '', z[1], function () { return teamList(Teams.inGroup('nations', z[0])); }, count(Teams.inGroup('nations', z[0])));
+      });
+    }, count(Teams.inLeague('nations'))));
+    Teams.SOCCER_COMPS.forEach(function (c) {
+      out.push(page(c[1], '', c[1], function () { return teamList(Teams.inGroup('soccer', c[0])); }, count(Teams.inGroup('soccer', c[0]))));
+    });
+    return out;
+  }
+  function leaguePage(lg) { return teamList(Teams.inLeague(lg)); }
+  // A list of teams to tick, by name.
+  function teamList(list) {
     var out = [];
     out.push(info('Tick the teams you follow.  Teams with their own channel in this playlist say so.', ''));
-    Teams.inLeague(lg).slice().sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (x) {
+    list.slice().sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (x) {
       out.push(toggle(I18n.raw(x.name), Teams.hasChannel(x.id) ? 'Has its own channel' : '', function () { return Teams.follows(x.id); }, function (v) {
         Teams.follow(x.id, v); relist();
         if (v && Store.settings.teamsRemind) Watch.scan(true);
@@ -2837,6 +2862,7 @@ var Settings = (function () {
     out.push(bg);
     }
     out.push(choice('Focus style', 'How the selected item stands out.  Outline adds a white ring, easier to spot from across the room.', ['fill', 'ring'], ['Filled', 'Filled with outline'], function () { return s.focusStyle || 'fill'; }, function (v) { s.focusStyle = v; Views.applyLook(); save(); }));
+    out.push(toggle('Coloured icons', 'Each Settings section\'s icon in a colour of its own, instead of one soft grey.', function () { return !!s.iconColour; }, function (v) { s.iconColour = v; save(); }));
     out.push(head('Screen'));
     out.push(choice('Burn-in protection', 'For OLED TVs left on the guide or a menu: every 90 seconds the screen moves a few pixels, and after 10 minutes without a key press it dims until you press one.  Fullscreen video is left alone.',
       ['on', 'shift', 'off'], ['Pixel shift and dimming', 'Pixel shift only', 'Off'], function () { return s.burnin === 'shift' || s.burnin === 'off' ? s.burnin : 'on'; }, function (v) { s.burnin = v; save(); if (typeof Burnin !== 'undefined') Burnin._tick(); }));
@@ -4399,8 +4425,16 @@ var Settings = (function () {
      (Guide blue, Recording red, Sports amber, System grey).  The tile itself still follows the theme. */
   /* A section's tile icon: its line drawing in one soft grey for every section (the focused tile's in the accent,
      app.css), so the home reads as one set rather than a box of colours; Recording keeps its red (it records). */
+  /* Coloured icons (Settings > Appearance, iconColour, off by default; discussion #500): each section's icon in a
+     colour of its own, as before alpha 373.  Darker on light themes so the lines still read. */
+  var TILE_COLOR = { guide: '#688af2', sports: '#f2bd68', reminders: '#f584b4', playback: '#84dbf5', audio: '#68f2ca', recording: '#f58f84',
+    servers: '#84bdf5', playlists: '#84f599', channels: '#baf268', names: '#f29968', vod: '#c084f5', media: '#f268eb', plex: '#e5f584', jellyfin: '#8d68f2',
+    profiles: '#f5e784', parental: '#f58496', look: '#68f2ee', remote: '#dd84f5', language: '#72f268',
+    connect: '#84f5b6', keys: '#6968f2', backups: '#f268c7', about: '#aab4c8' };
   function tileIcon(id) {
     var i = U.el('i', 'sh-ico' + (id === 'recording' ? ' rec' : ''));
+    var c = S().iconColour && TILE_COLOR[id];
+    if (c) i.style.color = document.body.classList.contains('pal-light') && U.mix ? U.mix(c, '#000000', 0.45) : c;
     i.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (TILE_SVG[TILE_ICON[id]] || '') + '</svg>';
     return i;
   }
