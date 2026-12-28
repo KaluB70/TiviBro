@@ -1145,6 +1145,7 @@ var App = (function () {
       Log.info('lang', 'Language: ' + l + (I18n.setting() === 'auto' ? ' (the TV\'s)' : ' (chosen)'));
       redo();
       if (ready) { Views.buildTabs(); Views.refreshLists(true); }
+      if (typeof Media !== 'undefined' && Media.languageChanged) Media.languageChanged(true);   // movie and show details too
       Settings.redraw();
       UI.rehint();
     });
