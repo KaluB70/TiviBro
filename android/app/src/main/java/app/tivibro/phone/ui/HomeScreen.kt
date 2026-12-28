@@ -284,8 +284,10 @@ fun HomeScreen(
             onRefresh = { scope.launch { refreshing = true; onRefresh(); delay(400); refreshing = false } },
             modifier = Modifier.padding(pad).fillMaxSize(),
         ) {
-            androidx.compose.foundation.pager.HorizontalPager(state = pager, key = { tvs[it].tv.id }, verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxSize()) { page ->
-                val u = tvs[page]
+            /* A device added or removed: the pager counts the pages anew before it has this list, so for a moment it asks for
+               one that isn't there (the app closed as This phone was added beside a TV). */
+            androidx.compose.foundation.pager.HorizontalPager(state = pager, key = { tvs.getOrNull(it)?.tv?.id ?: "page:$it" }, verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxSize()) { page ->
+                val u = tvs.getOrNull(page) ?: return@HorizontalPager
                 LazyColumn(state = lists.getOrPut(u.tv.id) { androidx.compose.foundation.lazy.LazyListState() }, contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 32.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxSize()) {
                     item(key = "app-update") {
