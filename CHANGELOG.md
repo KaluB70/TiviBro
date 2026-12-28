@@ -4,6 +4,8 @@
 
 <!-- Start each headline with where it applies: [All], [LG webOS], [Android TV], [Phone app] or [Website].  The release notes group by it. -->
 
+- **[Phone app] A second update in a row can be installed**: with a still newer version out after an update, the card said "Updated.  If TiviBro closed, open it again." and had no **Update now** until the app was closed.
+
 ## 0.6.0 (alpha 394, 2027-01-01)
 
 Pre-release: expect rough edges, and keep a backup before installing.
