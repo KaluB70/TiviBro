@@ -95,6 +95,7 @@ internal fun LocalTurn(model: AppModel) {
     // Followed only until the phone is held the way the screen is, and for a moment more: let go sooner, Android could
     // still take the phone for upright and turn the picture back.
     var held by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(hold, held, full) { android.util.Log.i("TiviBroPhone", "screen: full $full, kept $hold, held sideways $held, auto-rotate ${autoRotate(c)}") }
     LaunchedEffect(hold, held) { if (turnFree(hold, held)) { delay(1000); if (autoRotate(c)) hold = Hold.FREE } }
     DisposableEffect(hold, small) {
         held = null
