@@ -22,6 +22,8 @@
 - **[Phone app] The app no longer closes when a second device is added**: with one TV on the home screen, adding another TV or **This phone** could close the app.
 - **[Phone app] Set up no longer shows after a restore**: the home screen went on offering it until TiviBro had restarted.
 - **[Phone app] A second update in a row can be installed**: with a still newer version out after an update, the card said "Updated.  If TiviBro closed, open it again." and had no **Update now** until the app was closed.
+- **[All] Lay out the Settings screen your way**: **Settings > Appearance > Settings screen** has how many tiles are side by side (2 to 6), space at the sides, and whether text too long for its tile scrolls, goes on more lines or is cut off.  By itself it now shows three side by side instead of four while a channel plays in the corner.
+- **[All] Long text on the Settings screen's tiles scrolls while the tile is selected**: the line under a section's name stayed cut off.
 
 ## 0.6.0 (alpha 387, 2026-12-29)
 
