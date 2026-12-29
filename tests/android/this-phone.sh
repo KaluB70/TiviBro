@@ -256,6 +256,7 @@ for i in 1 2 3 4 5 6; do
   [ -n "$P0" ] && [ -n "$P1" ] && [ "$P1" -lt "$P0" ] && break
 done
 [ -n "$P0" ] && [ -n "$P1" ] && [ "$P1" -lt "$P0" ] || fail "a double tap did not skip back"
+[ $((P0 - P1)) -le 31000 ] || fail "a double tap skipped back more than once"
 session | grep -qE "actions=[0-9]+" || fail "no actions for Android"
 adb shell input keyevent KEYCODE_HOME; sleep 6; pinned || fail "no small window for the movie"
 adb shell am start -W -n $ACT; sleep 4; press "Stop"; sleep 3; echo "ok: a movie"
