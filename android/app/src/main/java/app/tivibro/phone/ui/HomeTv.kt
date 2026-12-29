@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -50,7 +51,7 @@ import java.text.DateFormat
 import java.util.Date
 
 /** The TV's state in a few words, and its dot's colour (the card's status line and the TV sheet). */
-fun stateOf(u: TvUi): Pair<Color, String> = when (u.power) {
+fun stateOf(u: TvUi): Pair<Color, String> = if (u.tv.local) (if (u.power == Power.ON) Good to tr("Ready") else Accent to tr("Starting…")) else when (u.power) {
     Power.CHECKING -> Muted to tr("Checking…")
     Power.WAKING -> Accent to tr("Turning on…")
     Power.ON -> Good to (if (u.tivibroOpen) tr("On · TiviBro open") else tr("On"))
@@ -152,7 +153,7 @@ fun PageDots(count: Int, at: Int) {
    Turn on wakes one that's off; Open puts TiviBro on one that's on something else.  Add a TV at the end. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TvSwitchSheet(tvs: List<TvUi>, at: Int, onPick: (Int) -> Unit, onWake: (String) -> Unit, onOpen: (String) -> Unit, onAdd: () -> Unit, onDismiss: () -> Unit) {
+fun TvSwitchSheet(tvs: List<TvUi>, at: Int, onPick: (Int) -> Unit, onWake: (String) -> Unit, onOpen: (String) -> Unit, onAdd: () -> Unit, onDismiss: () -> Unit, onHere: (() -> Unit)? = null) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = Panel) {
         Column(Modifier.padding(16.dp, 0.dp, 16.dp, 20.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -176,9 +177,12 @@ fun TvSwitchSheet(tvs: List<TvUi>, at: Int, onPick: (Int) -> Unit, onWake: (Stri
                     when {
                         here -> Text(tr("Showing"), color = Accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                         u.power == Power.OFF && u.tv.canWake() -> TextButton(onClick = { onWake(u.tv.id); onPick(i) }) { Text(tr("Turn on"), color = Good) }
-                        u.power == Power.ON && !u.tivibroOpen -> TextButton(onClick = { onOpen(u.tv.id); onPick(i) }) { Text(tr("Open")) }
+                        u.power == Power.ON && !u.tivibroOpen && !u.tv.local -> TextButton(onClick = { onOpen(u.tv.id); onPick(i) }) { Text(tr("Open")) }
                     }
                 }
+            }
+            if (onHere != null) OutlinedButton(onClick = { onDismiss(); onHere() }, modifier = Modifier.fillMaxWidth().height(48.dp).padding(top = 4.dp)) {
+                Icon(Icons.Rounded.PlayArrow, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(tr("Watch on this phone"))
             }
             OutlinedButton(onClick = { onDismiss(); onAdd() }, modifier = Modifier.fillMaxWidth().height(48.dp).padding(top = 4.dp)) {
                 Icon(Icons.Rounded.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(tr("Add a TV"))

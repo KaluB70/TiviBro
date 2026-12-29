@@ -104,6 +104,10 @@ object PhoneReminders {
         val open = PendingIntent.getActivity(ctx, r.code, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
         val watch = PendingIntent.getBroadcast(ctx, r.code, Intent(ctx, ReminderReceiver::class.java).setAction(ReminderReceiver.WATCH).putExtra("r", r.json().toString()),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        // On this phone itself: the app opens and plays it there (MainActivity), as nothing runs while it is closed.
+        val here = app.tivibro.phone.data.TvStore(ctx).load().firstOrNull { it.id == r.tv }?.local == true
+        val watchHere = if (!here) null else PendingIntent.getActivity(ctx, r.code + 1, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(MainActivity.PLAY_HERE, r.k).putExtra(MainActivity.PLAY_AT, r.start),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val starts = if (r.start <= System.currentTimeMillis()) tr("On now on {x}", "x" to r.channel) else tr("Starts at {x} on {y}", "x" to hhmm(ctx, r.start), "y" to r.channel)
         val n = NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_tile)
@@ -114,7 +118,7 @@ object PhoneReminders {
             .setContentIntent(open)
             .setAutoCancel(true)
             .setTimeoutAfter(maxOf(60_000L, r.end - System.currentTimeMillis()))
-            .addAction(0, tr("Watch on TV"), watch)
+            .addAction(0, if (here) tr("Watch on this phone") else tr("Watch on TV"), watchHere ?: watch)
             .build()
         runCatching { NotificationManagerCompat.from(ctx).notify(r.code, n) }
     }

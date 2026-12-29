@@ -42,6 +42,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import android.net.Uri
@@ -70,11 +71,17 @@ import app.tivibro.phone.ui.TvScreen
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        const val PLAY_HERE = "playHere"
+        const val PLAY_AT = "playAt"
+    }
+    private val openHere = MutableStateFlow<String?>(null)
     private val model: AppModel by viewModels()
     private val link = MutableStateFlow<String?>(null)
     private val shared = MutableStateFlow<String?>(null)
@@ -86,6 +93,7 @@ class MainActivity : ComponentActivity() {
         if (toTvFace()) return
         I18n.init(this)            // the phone's language (Android starts the activity again when it changes)
         enableEdgeToEdge()
+        app.tivibro.phone.local.Local.engine?.let { it.prepare(this); lifecycleScope.launch { it.play.collect { p -> pipReady(p) } } }
         handle(intent, fresh = savedInstanceState == null)
         runCatching { BackupWorker.schedule(this) }
         // Reminders on the phone: kept in step in the background, the alarms set, and (Android 13 and later) the
@@ -97,7 +105,7 @@ class MainActivity : ComponentActivity() {
         }
         // A downloaded update left over from last time (installed, or cut short).
         if (savedInstanceState == null) Updater.cleanup(this)
-        setContent { TbTheme { App(model, link, shared) } }
+        setContent { TbTheme { App(model, link, shared, openHere) } }
     }
 
     /* The box build opened as an app from a plain launch (discussion #453): Downloader's Open, and launchers that list
@@ -119,7 +127,41 @@ class MainActivity : ComponentActivity() {
         } catch (e: Exception) { android.util.Log.w("TiviBro", "could not open the TV face", e); false }
     }
 
-    override fun onStop() { super.onStop(); android.util.Log.i("TiviBroBack", "stopped, finishing=$isFinishing") }
+    // TiviBro on this phone, once it has been opened: running while the app is on screen (local/Local.kt).
+    override fun onStart() { super.onStart(); if (model.localOn) model.watchHere(this) }
+    override fun onDestroy() { app.tivibro.phone.local.Local.engine?.closed(this); super.onDestroy() }
+    override fun onStop() { app.tivibro.phone.local.Local.engine?.stop(this); super.onStop(); android.util.Log.i("TiviBroBack", "stopped, finishing=$isFinishing") }
+
+    /* ---------- picture in picture: this phone's picture goes on as a small window when the app is left ---------- */
+
+    private val pipCan by lazy { packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE) }
+    private var pipOk = false
+    private var pipShape: android.util.Rational? = null
+    private fun pipParams(): android.app.PictureInPictureParams {
+        val b = android.app.PictureInPictureParams.Builder().setAspectRatio(pipShape ?: android.util.Rational(16, 9))
+        if (Build.VERSION.SDK_INT >= 31) b.setAutoEnterEnabled(pipOk)
+        return b.build()
+    }
+    // With a picture playing, or loading more (not the sound alone), and at its shape, within what Android takes.
+    private fun pipReady(p: app.tivibro.phone.local.LocalPlay) {
+        val ok = pipCan && p.open && !p.paused && (p.playing || p.buffering) && !p.audio
+        val shape = if (p.w > 0 && p.h > 0) (p.w.toFloat() / p.h).coerceIn(0.45f, 2.3f).let { android.util.Rational((it * 1000).toInt(), 1000) } else pipShape
+        if (ok == pipOk && shape == pipShape) return
+        // A pause or a stall keeps the window as it is.
+        pipOk = ok || (pipOk && p.on && !p.audio && isInPictureInPictureMode); pipShape = shape
+        if (pipCan) runCatching { setPictureInPictureParams(pipParams()) }
+    }
+    // Home on Android 8 to 11; newer ones do it themselves (setAutoEnterEnabled).
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (Build.VERSION.SDK_INT < 31 && pipOk) runCatching { enterPictureInPictureMode(pipParams()) }
+    }
+    override fun onPictureInPictureModeChanged(inPip: Boolean, newConfig: android.content.res.Configuration) {
+        super.onPictureInPictureModeChanged(inPip, newConfig)
+        model.pip(inPip)
+        // The window closed rather than opened up again: the app is stopped by then, and the channel ends with it.
+        if (!inPip && !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) app.tivibro.phone.local.Local.engine?.stopPlay()
+    }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -131,6 +173,8 @@ class MainActivity : ComponentActivity() {
     private fun handle(i: Intent?, fresh: Boolean = true) {
         // A provider's link shared from an email, a message or a browser.
         if (i?.action == Intent.ACTION_SEND) { i.getStringExtra(Intent.EXTRA_TEXT)?.let { shared.value = it }; return }
+        // A reminder's Watch here (PhoneReminders), once for each press.
+        i?.getStringExtra(PLAY_HERE)?.let { k -> if (fresh) model.playHere(this, k, i.getLongExtra(PLAY_AT, 0)) { id -> openHere.value = id }; i.removeExtra(PLAY_HERE); return }
         val d = i?.data ?: return
         if ((d.scheme == "tivibro" && d.host == "dropbox") || (d.scheme == "https" && d.host == "tivibro.app" && (d.path == "/dropbox" || d.path == "/dropbox/"))) {
             if (fresh) model.dropboxRedirect(d.toString())
@@ -143,7 +187,7 @@ class MainActivity : ComponentActivity() {
 private fun enc(s: String) = Uri.encode(s)
 
 @Composable
-private fun App(model: AppModel, link: MutableStateFlow<String?>, shared: MutableStateFlow<String?>) {
+private fun App(model: AppModel, link: MutableStateFlow<String?>, shared: MutableStateFlow<String?>, openHere: MutableStateFlow<String?>) {
     val nav = rememberNavController()
     val snack = remember { SnackbarHostState() }
     val ctx = LocalContext.current
@@ -208,6 +252,13 @@ private fun App(model: AppModel, link: MutableStateFlow<String?>, shared: Mutabl
         }
     }
 
+    // A programme played on this phone from its reminder: its screen, with the picture.
+    val playHere by openHere.collectAsStateWithLifecycle()
+    LaunchedEffect(playHere) { playHere?.let { openHere.value = null; nav.popBackStack("home", inclusive = false); nav.navigate("tv/$it?tab=Channels&sec=") } }
+    // The words on this phone's own screens don't speak of a TV (I18n.here).
+    val at by nav.currentBackStackEntryAsState()
+    I18n.here = at?.arguments?.getString("id")?.let { model.tv(it)?.local } == true
+
     // One TV's screen on a tab (and, for Settings, a section), its other screens, and the editor on a page.
     fun tvAt(id: String, tab: String, sec: String = "") = "tv/$id?tab=${enc(tab)}&sec=${enc(sec)}"
     fun go(id: String, where: String, page: String = "") {
@@ -236,6 +287,14 @@ private fun App(model: AppModel, link: MutableStateFlow<String?>, shared: Mutabl
             askBle.launch(BleWaker.missing(ctx))
         } else model.wake(id)
     }
+
+    // TiviBro starting on this phone for the first time (it unpacks itself): said over the home screen until it is up.
+    var starting by remember { mutableStateOf(false) }
+    if (starting) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { }, title = { Text(tr("Watch on this phone")) },
+        text = { androidx.compose.material3.LinearProgressIndicator() },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { starting = false }) { Text(tr("Close")) } },
+    )
 
     fun scan() {
         val opts = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).enableAutoZoom().build()
@@ -271,6 +330,12 @@ private fun App(model: AppModel, link: MutableStateFlow<String?>, shared: Mutabl
                 onSetup = { id -> nav.navigate("setup/$id") },
                 bleLog = { model.bleLog() },
                 onBleListen = { model.bleListen(it) },
+                onHere = if (app.tivibro.phone.local.Local.engine == null || tvs.any { it.tv.local }) null else ({
+                    app.tivibro.phone.ui.activityOf(ctx)?.let { a -> starting = true; model.watchHere(a) { id, fresh -> starting = false; nav.navigate(if (fresh) "setup/$id" else tvAt(id, "Channels")) } }
+                    Unit
+                }),
+                onShown = { id -> if (model.tv(id)?.local == true) app.tivibro.phone.ui.activityOf(ctx)?.let { model.watchHere(it) } },
+                herePlayer = { app.tivibro.phone.ui.LocalPlayer(model) },
             )
         }
         composable("reminders/{id}") { e ->
@@ -290,7 +355,10 @@ private fun App(model: AppModel, link: MutableStateFlow<String?>, shared: Mutabl
         }
         composable("setup/{id}") { e ->
             val id = e.arguments?.getString("id").orEmpty()
-            SetupScreen(model, id, tvs, snack, onBack = { nav.popBackStack() }, onDone = { nav.popBackStack("home", inclusive = false) })
+            SetupScreen(model, id, tvs, snack, onBack = { nav.popBackStack() }, onDone = {
+                nav.popBackStack("home", inclusive = false)
+                if (model.tv(id)?.local == true) nav.navigate(tvAt(id, "Channels"))
+            })
         }
         composable("backups/{id}") { e ->
             val id = e.arguments?.getString("id").orEmpty()
@@ -357,6 +425,7 @@ private fun App(model: AppModel, link: MutableStateFlow<String?>, shared: Mutabl
             val note by model.lineupNote.collectAsStateWithLifecycle()
             val vol by model.volume.collectAsStateWithLifecycle()
             // What the TV shows, followed while this screen is on screen.
+            LaunchedEffect(id) { if (tv.local && !model.localOn) app.tivibro.phone.ui.activityOf(ctx)?.let { model.watchHere(it) } }
             LaunchedEffect(id, lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { model.watchState(id) } }
             TvScreen(
                 model = model, id = id,
@@ -392,6 +461,17 @@ private fun App(model: AppModel, link: MutableStateFlow<String?>, shared: Mutabl
         }
     }
     } }
+
+    // This phone's own picture across the whole screen, over whatever screen is open.
+    val localFull by model.localFull.collectAsStateWithLifecycle()
+    val here = tvs.firstOrNull { it.tv.local }?.tv?.id
+    if (localFull && here != null) {
+        app.tivibro.phone.ui.LocalFull(model)
+    }
+    if (here != null) app.tivibro.phone.ui.LocalTurn(model)
+    val pip by model.pip.collectAsStateWithLifecycle()
+    if (pip) app.tivibro.phone.ui.LocalPip()
+    app.tivibro.phone.ui.LocalData()
 
     // A Dropbox sign-in under way (started in Settings > My media > Add media): over whatever screen is open,
     // since Android may have recreated the app while the browser was open.  Added: show that TV's My media.

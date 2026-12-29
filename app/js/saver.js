@@ -42,7 +42,8 @@ var Saver = (function () {
   var fx = null, only = '', broken = {}, skipSaid = {}, watch = 0, scene = -1, clips = { state: 'none', percent: 0, have: [], size: 0 }, clipsAt = 0, failedAt = 0;
 
   function S() { return (typeof Store !== 'undefined' && Store.settings) || {}; }
-  function enabled() { return S().saver !== 'off'; }
+  // Never on a phone, where this page is hidden: the screensaver used up the first button.
+  function enabled() { return S().saver !== 'off' && !(typeof Platform !== 'undefined' && Platform.phone); }
   // "Just dim the screen" chosen instead of the looks.
   function dimOnly() { return S().saverShow === 'dim'; }
   // Whether a look is turned on in Settings: all are unless turned off, but the space station waits to be asked for.

@@ -82,6 +82,8 @@ fun SubsSheet(model: AppModel, id: String, onSendFile: () -> Unit, onDismiss: ()
         }
     }
     LaunchedEffect(Unit) { ask() }
+    // The answer makes it taller: opened up again, or it can stay as low as it was while it slid in.
+    LaunchedEffect(now != null) { if (now != null) { kotlinx.coroutines.delay(350); if (sheet.isVisible) runCatching { sheet.expand() } } }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = Panel) {
         Column(Modifier.padding(bottom = 24.dp).verticalScroll(rememberScrollState())) {

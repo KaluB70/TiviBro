@@ -165,7 +165,10 @@ fun TvScreen(
     /** Turns the TV off (the remote's power key, after asking). */
     onPowerOff: () -> Unit = {},
 ) {
-    var tab by rememberSaveable { mutableStateOf(startTab.ifBlank { "Remote" }) }
+    // TiviBro on this phone: nothing to control from afar, so no Remote; the player is on top and Channels is its first tab.
+    val local = model.tv(id)?.local == true
+    val base = if (local) "Channels" else "Remote"
+    var tab by rememberSaveable { mutableStateOf(startTab.ifBlank { base }) }
     // A Plex (or Jellyfin) title to open on its tab (from Now on the TV, here or on the home screen).
     var plexOpen by remember { mutableStateOf(if (startTab == "Plex" || startTab == "Jellyfin") startSec else null) }
     LaunchedEffect(tab) { if (tab != "Plex" && tab != "Jellyfin") plexOpen = null }      // opened once: it starts on Home next time
@@ -201,7 +204,7 @@ fun TvScreen(
        Settings has none, so its pages (Plex's settings, say) never sit under a Plex tab.  Each place opens on the tab
        last used in it.  The tabs keep their names as ids: shortcuts and links open them by name. */
     val waiting0 = state == null
-    val tabs0 = listOfNotNull("Remote", "Channels", "Guide", "On now".takeIf { state?.onnow == true || waiting0 && tab == "On now" },
+    val tabs0 = listOfNotNull("Remote".takeIf { !local }, "Channels", "Guide", "On now".takeIf { state?.onnow == true || waiting0 && tab == "On now" },
         "Sports".takeIf { state?.sports == true || waiting0 && tab == "Sports" },
         "Movies".takeIf { state?.movies != false }, "Shows".takeIf { state?.series != false },
         "My media".takeIf { state?.media == true || waiting0 && tab == "My media" },
@@ -209,22 +212,23 @@ fun TvScreen(
         "Jellyfin".takeIf { state?.jellyfin == true || waiting0 && tab == "Jellyfin" }, "Settings", "Search")
     val live = listOf("Channels", "Guide", "On now", "Sports").filter { it in tabs0 }
     val lib = listOf("Movies", "Shows", "My media", "Plex", "Jellyfin").filter { it in tabs0 }
-    val cur0 = if (tab in tabs0) tab else "Remote"
+    val cur0 = if (tab in tabs0) tab else base
     // Search (from the home screen's box or the search button up top) is a place of its own, with no tab lit below.
     val place = when (cur0) { in live -> "Live"; in lib -> "Library"; "Settings" -> "Settings"; "Search" -> "Search"; else -> "Remote" }
     var lastLive by rememberSaveable { mutableStateOf("Guide") }
     var lastLib by rememberSaveable { mutableStateOf("Movies") }
     LaunchedEffect(cur0) { if (cur0 in live) lastLive = cur0; if (cur0 in lib) lastLib = cur0 }
+    androidx.compose.runtime.CompositionLocalProvider(LocalHere provides local) {
     Scaffold(
         containerColor = Ink,
         snackbarHost = { SnackbarHost(snack) },
         bottomBar = {
             Column {
                 // Away from the Remote: what the TV plays as one line, tap for the Remote and its full card.
-                if (place != "Remote") MiniNow(state, onKey) { tab = "Remote" }
+                if (place != "Remote" && !local) MiniNow(state, onKey) { tab = "Remote" }
                 NavigationBar(containerColor = Panel, tonalElevation = 0.dp) {
                     // Home first: back to the home screen with the TV's card (the screen this one opened from).
-                    listOfNotNull("Home", "Remote", "Live", "Library".takeIf { lib.isNotEmpty() }, "Settings").forEach { p ->
+                    listOfNotNull("Home", "Remote".takeIf { !local }, "Live", "Library".takeIf { lib.isNotEmpty() }, "Settings").forEach { p ->
                         NavigationBarItem(
                             selected = p == place,
                             onClick = { if (p == "Home") onBack() else tab = when (p) { "Live" -> lastLive.takeIf { it in live } ?: live.first(); "Library" -> lastLib.takeIf { it in lib } ?: lib.first(); else -> p } },
@@ -247,6 +251,7 @@ fun TvScreen(
         },
     ) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
+            if (local) LocalPlayer(model)
             // The full Now playing card on the Remote; elsewhere it's the line above the bottom bar (MiniNow).
             if (place == "Remote") NowPlaying(state, now, onKey, onOpen, Modifier.padding(16.dp, 4.dp, 16.dp, 8.dp), onSubs = { subsOpen = true }, onPlex = { plexOpen = it; tab = plexTabFor(it) })
             if (state?.busy == true) Surface(color = Panel2, shape = MaterialTheme.shapes.medium, modifier = Modifier.padding(16.dp, 0.dp, 16.dp, 8.dp).fillMaxWidth()) {
@@ -256,7 +261,8 @@ fun TvScreen(
                     Text(tr("TiviBro on the TV is busy, for example loading a big playlist.  What you press here goes through when it's done; volume works now."), style = MaterialTheme.typography.bodySmall)
                 }
             }
-            val inputs = state?.inputs.orEmpty()
+            // On this phone only a box TiviBro waits for (a name to type), not the ones of its hidden screens.
+            val inputs = state?.inputs.orEmpty().filter { !local || it.canSubmit }
             if (inputs.isNotEmpty()) TypeOnTv(inputs, onType, Modifier.padding(16.dp, 0.dp, 16.dp, 8.dp))
             // Movies and Shows only when the provider has them (an older TiviBro doesn't say: both show).
             // Until the TV has said what it has, the tab a shortcut opened stays (tabs0 above).
@@ -268,7 +274,7 @@ fun TvScreen(
             if (place == "Live" && live.size > 1) TabChips(live, cur, onPick = { tab = it })
             if (place == "Library" && lib.size > 1) TabChips(lib, cur, onPick = { tab = it })
             // Back from another tab goes to the remote first, then to the TV list.
-            BackHandler(enabled = cur != "Remote") { tab = "Remote" }
+            BackHandler(enabled = cur != base) { tab = base }
             LaunchedEffect(cur) { if (cur == "Channels" || cur == "Guide") onLoadLineup(false) }
             when (cur) {
                 "Channels" -> Channels(lineup, lineupNote, state?.channelKey.orEmpty(), now, onPlay, onOpen = { onOpen(); onLoadLineup(true) }, onRetry = { onLoadLineup(true) }, onFav = onFav, onOptions = { chanOptions = it })
@@ -288,6 +294,8 @@ fun TvScreen(
             }
         }
     }
+    }
+    if (local) LocalDialog(state?.dialog, onAnswer = { q, a -> model.answerHere(id, q, a) }, onLeave = { model.localFull(false); onBack() })
     if (typing) TypeDialog(onDismiss = { typing = false }, onSend = { typing = false; onText(it) })
     chanOptions?.let { c -> ChannelSheet(model, id, c, c.k == state?.channelKey, onPlay = { onPlay(c) }, onSchedule = null, onDismiss = { chanOptions = null }) }
     if (listenOpen) ListenSheet(id, onDismiss = { listenOpen = false })
@@ -556,7 +564,7 @@ private fun TypeDialog(onDismiss: () -> Unit, onSend: (String) -> Unit) {
 /* ---------- Play on TV ---------- */
 
 @Composable
-private fun Channels(lineup: Lineup?, note: String, playing: String, now: Long, onPlay: (Chan) -> Unit, onOpen: () -> Unit, onRetry: () -> Unit, onFav: (Chan, Boolean) -> Unit, onOptions: (Chan) -> Unit) {
+internal fun Channels(lineup: Lineup?, note: String, playing: String, now: Long, onPlay: (Chan) -> Unit, onOpen: () -> Unit, onRetry: () -> Unit, onFav: (Chan, Boolean) -> Unit, onOptions: (Chan) -> Unit) {
     if (lineup == null) { LineupWaiting(note, onOpen, onRetry); return }
     var q by rememberSaveable { mutableStateOf("") }
     var group by rememberSaveable { mutableStateOf("") }
@@ -616,7 +624,7 @@ private fun ChannelRow(c: Chan, playing: Boolean, now: Long, onFav: () -> Unit, 
                 }
             }
         }
-        if (playing) Text(tr("On the TV"), color = Accent, style = MaterialTheme.typography.labelSmall)
+        if (playing) Text(onTvWord(), color = Accent, style = MaterialTheme.typography.labelSmall)
         IconButton(onClick = onFav) {
             Icon(if (c.fav) Icons.Rounded.Star else Icons.Rounded.StarOutline, if (c.fav) tr("Remove from Favorites") else tr("Add to Favorites"), tint = if (c.fav) Accent else Muted)
         }

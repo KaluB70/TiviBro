@@ -210,7 +210,39 @@ var UI = (function () {
   // Magic Remote: clicking outside the box is the same as Back.
   modal.addEventListener('click', function (e) { if (e.target === modal && modalH) dispatch('back', null); });
 
-  function close() { if (mSubStop) { mSubStop(); mSubStop = null; } modal.classList.add('hidden'); modal.classList.remove('side', 'notice'); if (mTabs) mTabs.style.display = 'none'; modal.querySelector('.modal-box').classList.remove('wide', 'panel', 'tabbed'); if (mLook) { modal.classList.remove(mLook); mLook = ''; } modalH = null; mBody.innerHTML = ''; if (onClose) { var f = onClose; onClose = null; f(); } }
+  /* The question on screen, for a phone whose app shows it instead (Platform.phone: this page is hidden there, phone.js
+     snapshot): { id, kind: 'pin' | 'menu' | 'panel', title, sub, items }, or null.  answer(id, a) gives the person's
+     answer back as the remote would: a.pin the digits, a.at the row, else Back.  False when that question is gone. */
+  var ask = null, askN = 0;
+  function asks(kind, title, sub, rows) { ask = { id: ++askN, kind: kind, title: String(T(title == null ? '' : title)), sub: String(sub ? T(sub) : ''), rows: rows }; }
+  function asked() {
+    if (!ask || !modalH) return null;
+    var out = { id: ask.id, kind: ask.kind, title: ask.title, sub: ask.sub };
+    if (ask.rows) out.items = ask.rows().slice(0, 200);
+    return out;
+  }
+  // One row of a menu as the phone shows it.
+  function askRow(x) {
+    var say = function (v) { v = typeof v === 'function' ? v() : v; return v == null ? '' : String(T(v)); };
+    var o = { label: say(x.label) };
+    if (x.sub) o.sub = say(x.sub);
+    if (x.head) o.head = 1;
+    if (x.current) o.on = 1;
+    return o;
+  }
+  function answer(id, a) {
+    if (!ask || !modalH || ask.id !== id) return false;
+    if (a.pin != null) { if (ask.kind !== 'pin' || !/^\d{4}$/.test(String(a.pin))) return false; String(a.pin).split('').forEach(function (d) { if (modalH) dispatch('num' + d, null); }); return true; }
+    if (a.at != null) {
+      if (ask.kind === 'panel') { var b = mBody.parentNode.querySelectorAll('.mbtns .btn')[+a.at]; if (!b) return false; b.click(); return true; }
+      if (ask.kind !== 'menu' || !mItems[+a.at] || mItems[+a.at].head) return false;
+      mSel = +a.at; dispatch('ok', null); return true;
+    }
+    dispatch('back', null);
+    return true;
+  }
+
+  function close() { ask = null; if (mSubStop) { mSubStop(); mSubStop = null; } modal.classList.add('hidden'); modal.classList.remove('side', 'notice'); if (mTabs) mTabs.style.display = 'none'; modal.querySelector('.modal-box').classList.remove('wide', 'panel', 'tabbed'); if (mLook) { modal.classList.remove(mLook); mLook = ''; } modalH = null; mBody.innerHTML = ''; if (onClose) { var f = onClose; onClose = null; f(); } }
   var onClose = null, mLook = '';     // mLook: a panel's own look (opts.look, on the overlay: Up next's card)
 
   /* Up to M_VIS rows show.  Rows that wrap onto two or three lines (long subtitle names, discussion
@@ -308,6 +340,7 @@ var UI = (function () {
      opening with a short rise. */
   var mSub = null, mSubStop = null;
   function heading(title, sub) {
+    ask = null;
     if (mLook) { modal.classList.remove(mLook); mLook = ''; }      // a menu after a panel with its own look: the usual box
     modal.classList.remove('side', 'notice');                      // a dialog or panel: the centred card (menu() makes it a side panel again)
     if (mTabs) mTabs.style.display = 'none';
@@ -377,6 +410,7 @@ var UI = (function () {
     modal.classList.add(opts && opts.notice ? 'notice' : 'side');
     modal.classList.remove('hidden');
     show();
+    asks('menu', title, opts && opts.sub, function () { return mItems.map(askRow); });
     modalH = function (a) {
       // Past either end of a menu: round to the other end (one press, not while the arrow is held).
       var at = rows.indexOf(mSel);
@@ -531,6 +565,7 @@ var UI = (function () {
     function paint() { boxes.forEach(function (b, i) { b.textContent = digits[i] ? '•' : ''; b.classList.toggle('focus', i === pos); }); }
     function finish() { var v = digits.join(''); close(); done(v); }
     paint();
+    asks('pin', title);
     modalH = function (a) {
       if (a.indexOf('num') === 0) { digits[pos] = a.slice(3); if (pos < 3) pos++; else return finish(), true; }
       else if (a === 'up' || a === 'down') { var d = +(digits[pos] || 0); digits[pos] = String((d + (a === 'up' ? 1 : 9)) % 10); }
@@ -568,6 +603,8 @@ var UI = (function () {
     function paint() { els.forEach(function (d, i) { d.classList.toggle('focus', i === f); }); }
     paint();
     modal.classList.remove('hidden');
+    asks('panel', title, opts && opts.sub, function () { return buttons.map(askRow); });
+    if (body.textContent) ask.sub = (ask.sub ? ask.sub + '\n' : '') + String(body.innerText || body.textContent).slice(0, 2000);
     /* Text longer than the box (a .pscroll inside it, discussion #36): Up and Down scroll it, Left and Right
        move between the buttons, and fades at the top and bottom say there's more. */
     var sc = body.querySelector && body.querySelector('.pscroll');
@@ -769,6 +806,7 @@ var UI = (function () {
     icon: function (n) { return MICONS[n] ? '<svg viewBox="0 0 24 24">' + MICONS[n] + '</svg>' : ''; },
     rehint: function () { hints(lastHints); },   // again in a new language
     menu: menu, prompt: prompt, confirm: confirm, pin: pin, clock: clock, panel: panel, set onClose(f) { onClose = f; },
+    get asked() { return asked(); }, answer: answer,
     captureNext: function (fn) { capture = fn; }, close: close, hints: hints, hintBody: hintBody
   };
 })();
