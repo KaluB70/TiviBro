@@ -59,7 +59,8 @@ private fun autoRotate(c: Context) = Settings.System.getInt(c.contentResolver, S
 // A small window or half a screen has a shape of its own, whichever way the phone is held.
 private fun wholeScreen(a: Activity?) = a != null && !a.isInPictureInPictureMode && !a.isInMultiWindowMode
 
-/** The phone turned sideways while its picture is on screen: the full screen.  Part of the small player. */
+/** The phone turned sideways while its picture is on screen: the full screen.  Part of the small player.  [on] must not
+ *  follow the full screen itself: just left, the screen is still sideways, and it would open again. */
 @Composable
 internal fun TurnToFull(model: AppModel, on: Boolean) {
     val a = activityOf(LocalContext.current)
