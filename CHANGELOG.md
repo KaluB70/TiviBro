@@ -14,6 +14,58 @@
 - **[Phone app] No rewind buttons on this phone for a channel without catch-up**: they show only when there is something to go back to.  **Last channel** has a new icon, since the old one looked like a rewind button.
 - **[Phone app] The app no longer closes when a second device is added**: with one TV on the home screen, adding another TV or **This phone** could close the app.
 - **[Phone app] Set up no longer shows after a restore**: the home screen went on offering it until TiviBro had restarted.
+
+## 0.6.0 (alpha 387, 2026-12-29)
+
+Pre-release: expect rough edges, and keep a backup before installing.
+
+### New in alpha 387
+
+- **[All] Channels and movies show as playing sooner**: the "Tuning" card went up to 0.4 s after the picture started moving.  It now goes as the picture plays.
+- **[All] Plex and Jellyfin films with several sound tracks start sooner**: when this TV plays all of them, the file is no longer read first to check its sound (a second or more over the internet).
+- **[All] A Jellyfin server named the home-network way plays as a home server**: one-word names and names ending in .local, .lan, .home.arpa or .internal waited for a far server's 8 s cushion.
+
+
+## 0.6.0 (alpha 386, 2026-12-29)
+
+Pre-release: expect rough edges, and keep a backup before installing.
+
+### New in alpha 386
+
+- **[LG webOS] USB drives and formatting on rooted webOS 26 TVs** (issue #587): webOS 26 refuses the Homebrew Channel's root commands to TiviBro's helper, so the recording agent never started and TiviBro said the TV wasn't rooted.  The app now starts the agent itself when that happens.
+- **[LG webOS] Guides and pictures from more HTTPS servers on webOS 5 and 6** (discussion #500): the helper offered only one kind of key (P-256), so servers using another (epgshare01, epg.pw, TheTVDB, ibb.co) failed with "wrong curve".
+- **[All] The log names the TV's language correctly**: a TV set to Portuguese (Brazil) logged "not in TiviBro yet" though TiviBro showed Portuguese.  Close languages now say which one TiviBro shows (Serbian: Croatian).
+
+
+## 0.6.0 (alpha 385, 2026-12-28)
+
+Pre-release: expect rough edges, and keep a backup before installing.
+
+### New in alpha 385
+
+- **[All] Reset one kind of edit at a time** (discussion #500): **Settings > Channels and groups > Reset this playlist's edits** is a page now, to reset only guide assignments, renames and logos, hidden channels and groups, or your groups and order.  **Reset everything** says plainly that it also clears Favorites and watch progress, as it always did.
+- **[All] M3U channels with a User-Agent on their #EXTINF line keep their names** (issue #597): a comma inside a quoted attribute, such as `user-agent="... (KHTML, like Gecko) ..."`, was read as the start of the channel's name.  That User-Agent, and a `referrer="..."` there, are now sent with the channel.
+
+
+## 0.6.0 (alpha 384, 2026-12-28)
+
+Pre-release: expect rough edges, and keep a backup before installing.
+
+### New in alpha 384
+
+- **[All] Bigger channel logos in the channel lists at Guide row size Biggest** (discussion #248): the Channels screen's list and the list over a playing channel too, their rows a little taller.
+- **[All] MLS is under Settings > Sports > Soccer**, with Europe's clubs and the national teams, whatever your playlist's channels.
+- **[All] Readability fixes on some themes**: on light themes the error message over a channel was dark on dark, and Movies on now's LIVE tags were dark blue on dark grey.  On Black and white the info panel's LIVE was white on white.
+- **[All] Catch-up from M3U playlists that say it once for the whole list** (issue #592): catch-up written in the playlist's first line (`#EXTM3U catchup="shift" catchup-days="7"`), or as `timeshift` or `catchup-days` alone on a channel, is read now.
+- **[All] A DASH channel the provider refuses says the provider's error** (issue #594): it said "error 127" (from the helper's address) for a 403.
+- **[LG webOS] Format a USB drive works on rooted TVs that show the drive to apps** (issue #587): on webOS 26 the helper sees the drive itself, so Format said the TV wasn't rooted.  Formatting now always goes through TiviBro's root helper on a rooted TV.
+
+## 0.6.0 (alpha 383, 2026-12-28)
+
+Pre-release: expect rough edges, and keep a backup before installing.
+
+### New in alpha 383
+
 - **[All] Movie and show details in your language**: titles, summaries and genres in the guide, on **Movies on now** and in My media now come in TiviBro's own language, and your provider's Movies and Shows get their summaries in it too, on the TV and in the phone app.  What isn't translated stays as your provider has it, or in English.  **Settings > Movies and shows > Metadata language** picks another one, now from every language TiviBro has.
 - **[All] Your provider's movies and shows under their titles in your language**: turn it on with **Settings > Movies and shows > Movie and show titles > In the metadata language**.  "EN - The Godfather (1972) [4K]" then shows as "EN - Kummisetä (1972) [4K]" on a Finnish TV and in the phone app, and search finds both names.  **A to Z by** picks which of the two an A to Z list goes by; your provider's own order stays as it is.
 - **[All] Fixed the screensaver's clock standing still on a 24-hour clock**: every look showed the minutes in small letters, and they changed only once an hour.
@@ -26,6 +78,8 @@
 - **[All] Sports scores load where the TV's browser couldn't fetch them**: they now come through TiviBro's helper when the first try fails.  If ESPN can't be reached at all, the Sports screen says what may be stopping it (an ad blocker, a VPN or a DNS filter).  ESPN refuses many VPNs, and the screen now says so.  **Try again** asks at once, and the screen also tries by itself.
 - **[Phone app] A TV's or box's menu no longer offers Turn on when it's already on**.  In Finnish the button now says "Kytke päälle" (turn on) rather than "Ota käyttöön" (enable).
 - **[All] When ESPN refuses your connection, TiviBro no longer asks for every league every 30 seconds in the background**: it waits a minute, then longer each time, up to a quarter of an hour.  Opening Sports and **Try again** still ask at once, and the open Sports screen goes on trying by itself.
+- **[All] OK opens the group the group bar names** (issue #586): with the Channels screen's groups as a bar and Show a group's channels set to When you press OK, OK played the channel under it, so a group could never be opened.
+- **[All] CH + and CH − work over "Still starting"**: the card closes and the next channel starts, as without it.
 - **[All] Follow soccer clubs and national teams in My teams** (discussion #581): Settings > Sports > Soccer has Europe's clubs by league and the national teams by region, the women's apart.  A club followed once has all its games, its league, its country's cups and Europe's, with reminders, scores while you watch and alerts.  Sports also has the Europa and Conference League, the national cups and the national teams' competitions.
 - **[All] Bigger channel logos at Guide row size Biggest**: about 45% bigger than before, so logos read from across the room.
 - **[All] HDHomeRun channels that take a while to tune are left to start**: TiviBro asked a second time after about 8 s, which took another tuner or got "503" when none was free.

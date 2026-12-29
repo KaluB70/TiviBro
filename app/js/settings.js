@@ -2243,8 +2243,25 @@ var Settings = (function () {
     out.push(head('Channels screen'));
     channelsScreen(out);
     out.push(head('Reset'));
-    out.push(action('Reset this playlist\'s edits', 'Removes your groups, renames, guide assignments and hidden items.', function () {
-      UI.confirm('Clear every group, rename and hidden item for this playlist?', 'Reset', function () { Store.resetEdits(); relist(); build(); });
+    out.push(page('Reset this playlist\'s edits', 'One kind at a time, or everything.', 'Reset', resetPage));
+    return out;
+  }
+
+  /* Settings > Channels and groups > Reset: each kind of edit on its own (Store.resetPart), and everything
+     (Store.resetEdits), which says plainly that Favorites and watch progress go too. */
+  function resetPage() {
+    var out = [];
+    function part(label, sub, ask, key) {
+      out.push(action(label, sub, function () {
+        UI.confirm(ask, 'Reset', function () { Store.resetPart(key); relist(); build(); U.toast('Reset'); });
+      }));
+    }
+    part('Reset guide assignments', 'Guide channels you chose by hand, and channels set to no guide.', 'Clear the guide channels you chose by hand?', 'guide');
+    part('Reset renames and logos', 'Channel and group names you changed, and logos you set.', 'Clear your renames and logos?', 'names');
+    part('Reset hidden channels and groups', 'Everything you or your clean-up rules hid.  The rules themselves stay.', 'Show every hidden channel and group again?', 'hidden');
+    part('Reset your groups and order', 'Groups you made, channels moved or copied, merged groups and your sort orders.  Favorites stays.', 'Clear your groups and orders?', 'groups');
+    out.push(action('Reset everything', 'All of the above, and also Favorites, Recent, watch history, movie and show progress, My List, reminders and blocked channels, for every profile.', function () {
+      UI.confirm('Clear every edit for this playlist, including Favorites and watch progress?', 'Reset everything', function () { Store.resetEdits(); relist(); build(); });
     }));
     return out;
   }
@@ -2312,11 +2329,12 @@ var Settings = (function () {
     if (Teams.F1 && Teams.follows(Teams.F1)) out.push(choice('Formula 1 sessions', 'Which sessions of a race weekend go to My teams, with reminders when they\'re on.', ['race', 'qual', 'all'], ['The race only', 'Qualifying, sprints and the race', 'Every session'],
       function () { return /^(race|qual|all)$/.test(s.f1Sessions || '') ? s.f1Sessions : 'qual'; }, function (v) { s.f1Sessions = v; apply(); if (s.teamsRemind) Watch.scan(true); }));
     lgs.forEach(function (lg) {
+      if (lg.id === 'mls') return;                 // under Soccer (soccerPage)
       var n = Teams.inLeague(lg.id).filter(function (x) { return Teams.follows(x.id); }).length;
-      // Soccer: the clubs by league, and the national teams by region, a page each (discussion #581).
+      // Soccer: the clubs by league, the national teams by region and MLS, a page each (discussion #581).
       if (lg.id === 'soccer') {
-        n += Teams.inLeague('nations').filter(function (x) { return Teams.follows(x.id); }).length;
-        return out.push(page('Soccer', 'Europe\'s clubs and the national teams', 'Soccer', soccerPage, function () { return n ? n + ' followed ›' : '›'; }));
+        n += Teams.inLeague('nations').concat(Teams.inLeague('mls')).filter(function (x) { return Teams.follows(x.id); }).length;
+        return out.push(page('Soccer', 'Europe\'s clubs, the national teams and MLS', 'Soccer', soccerPage, function () { return n ? n + ' followed ›' : '›'; }));
       }
       out.push(page(lg.name, lg.own ? lg.own + ' teams have their own channel' : 'Games only, no team channels', I18n.raw(I18n.t('{x} teams', { x: I18n.t(lg.name) })), function () { return leaguePage(lg.id); },
         function () { return n ? n + ' followed ›' : '›'; }));
@@ -2410,6 +2428,8 @@ var Settings = (function () {
     Teams.SOCCER_COMPS.forEach(function (c) {
       out.push(page(c[1], '', c[1], function () { return teamList(Teams.inGroup('soccer', c[0])); }, count(Teams.inGroup('soccer', c[0]))));
     });
+    // MLS here too, whatever the playlist's channels (its own ids, mls:atl, as before).
+    out.push(page('MLS', '', 'MLS', function () { return leaguePage('mls'); }, count(Teams.inLeague('mls'))));
     return out;
   }
   function leaguePage(lg) { return teamList(Teams.inLeague(lg)); }

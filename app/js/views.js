@@ -609,6 +609,9 @@ var Views = (function () {
     root.setProperty('--accent', acc);
     root.setProperty('--on-accent', on.fg);
     root.setProperty('--on-accent-dim', on.dim);
+    /* Words on the red (--air: LIVE in the info panel, a focused Delete): white, or black where a theme's red is pale
+       (Black and white's is white, and LIVE was white on white). */
+    root.setProperty('--on-air', U.onColor(pal && pal.air || getComputedStyle(document.documentElement).getPropertyValue('--air').trim() || '#ff5b5b').fg);
     /* A light theme (its ground is pale): body.pal-light in app.css swaps the shades made for dark grounds.  The
        accent as text: lifted when very dark on a dark ground, deepened when pale on a light one. */
     var light = !!(pal && U.luminance(pal.ink) > 0.5), wasLight = document.body.classList.contains('pal-light');
@@ -729,7 +732,9 @@ var Views = (function () {
     Log.info('player', 'Still starting after ' + Math.round(s.ms / 1000) + 's: ' + seen + (s.tried.length ? '  tried ' + s.tried.join(', ') : ''));
     slowOpen = c;
     items.forEach(function (it) { var a = it.action; it.action = function () { slowOpen = null; a(); }; });
-    UI.menu(I18n.t('Still starting: {x}', { x: L.name(c) }), items, function () { slowOpen = null; slowAt.next = Date.now() + 60000; }, { sub: sub, notice: true });
+    // CH +/- go past the card to the next channel, as they would without it (D500).
+    UI.menu(I18n.t('Still starting: {x}', { x: L.name(c) }), items, function () { slowOpen = null; slowAt.next = Date.now() + 60000; },
+      { sub: sub, notice: true, pass: ['chup', 'chdown'], onPass: function () { slowOpen = null; slowAt.next = Date.now() + 60000; } });
   }
   function heartbeat() {
     var now = Date.now();
@@ -955,10 +960,24 @@ var Views = (function () {
     UI.menu('Show in Recent', RECENT_MODES.map(function (m) { return { label: m[1], sub: L.recentMode === m[0] ? 'on' : m[0] === 'most' ? 'by time watched this week' : '', action: function () { setRecentMode(m[0]); } }; }));
   }
   function barStep(dir) { groupsVL.move(dir, true); drawBar(); }
+  /* OK with the group bar on a group that isn't open yet (Groups open "When you press OK", or before the wait has
+     passed) opens that group instead of playing the channel under it (issue #586: with Groups open on OK, the bar's
+     groups could never be opened).  true when it did. */
+  function barOpens() {
+    var g = barOn() ? groupsVL.current() : null;
+    if (!g || g.head || g.id === curGroup) return false;
+    groupDeb.cancel();
+    var go = function () { showGroup(g.id); Store.edits.lastGroup = g.id; Store.saveEdits(); drawBar(); };
+    if (groupLocked(g)) Parental.gate('channels', { k: '', g: g.id }, go); else go();
+    return true;
+  }
   /* The layout from the setting, on start and when it changes: the channel rows' height (app.css's --row for the
      bar) and the preview's place follow, and the focus leaves the hidden group column. */
+  /* Guide row size Biggest makes the channel lists' rows taller too, for their bigger logos (app.css body.gr-xl .row
+     .logo; D248: the guide's logos grew and the Channel list's didn't). */
+  function bigRows() { return guideRowSize() === 'xl' ? 24 : 0; }
   function liveLayout() {
-    var on = barOn(), v = $('viewLive'), rh = Math.round((on ? 84 : 76) * textScale());   // rows grow with the text size
+    var on = barOn(), v = $('viewLive'), rh = Math.round((on ? 84 : 76) * textScale()) + bigRows();   // rows grow with the text size
     overlayRows();
     if (v.classList.contains('bar') === on && chansVL.rowH === rh) return;
     v.classList.toggle('bar', on);
@@ -970,7 +989,7 @@ var Views = (function () {
   /* The channel list over fullscreen video (OK in fullscreen, issue #368): its rows grow with the text size like the
      Channels screen's, so bigger names and programme lines don't overlap. */
   function overlayRows() {
-    var rh = Math.round(76 * textScale());
+    var rh = Math.round(76 * textScale()) + bigRows();
     if (!ovVL || ovVL.rowH === rh) return;
     $('ovList').style.setProperty('--row', rh + 'px');
     ovVL.rowH = rh; ovVL.fit(); ovVL.top = -1; ovVL.ensure(true); ovVL.draw(true);
@@ -1392,6 +1411,7 @@ var Views = (function () {
     else if (a === 'right' && pageLR()) chansVL.page(1);
     else if (a === 'ok') {
       previewDeb.cancel();
+      if (barOpens()) return true;
       var c = chansVL.current();
       if (!c) return true;
       /* Settings > Appearance > OK on a channel in the Channels screen (discussion #230): "Preview first" plays it in

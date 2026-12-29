@@ -667,8 +667,11 @@ var Player = (function () {
           var er = ev && ev.error || {}, code = +er.code || 0, msg = er.message || 'DASH error';
           var drmErr = code >= 100 && code < 120 || /key|licen|drm|protect|mediakey/i.test(msg);
           if (drmErr) return ckFetch(function (again) { if (!again && !dead) fail('media', 'the ' + (drm ? drm.type : 'DRM') + ' licence was not accepted (' + msg + ')', false, false, 0); });
-          var http = (/(\d{3})/.exec(msg) || [])[1];
-          fail(code >= 10 && code < 40 ? 'net' : 'media', msg, false, false, http ? +http : 0);
+          /* The answer's status from dash.js's own request (its "<link> is not available" carries no number), else a
+             three-digit number in the words with links taken out: the helper's 127.0.0.1 in the link was read as
+             "error 127" for a provider answering 403 (issue #594). */
+          var resp = er.data && er.data.response, http = resp && +resp.status >= 100 ? +resp.status : +((/\b([1-5]\d\d)\b/.exec(msg.replace(/\S+:\/\/\S+/g, ' ')) || [])[1] || 0);
+          fail(code >= 10 && code < 40 ? 'net' : 'media', msg, false, false, http);
         });
         pl.on(E.STREAM_INITIALIZED, function () { if (st) st.gotInfo = true; tracks(); });
         pl.initialize(video, Net.active ? Net.wrap(url, pw) : url, true);
@@ -1274,9 +1277,10 @@ var Player = (function () {
     if (kind === 'native' && cur.media && !conv) { var rn = Caps.route(cur.media, hdrPolicy()); if (rn.warn && rn.unplayable && !cur.warned && lateConvert(rn.unplayable, myToken)) cur.warned = true; if (rn.warn && !cur.warned) { cur.warned = true; notice(rn.unplayable && window.Convert ? Convert.noSound(Caps.unplayable(rn.unplayable, cur.media.channels, null, cur.media.rate) || rn.unplayable) : rn.warn); } }
     wd = setInterval(function () { tick(myToken); }, 400);
     // Until the first frame, check every 50ms: the video is often ready to play within 100-200ms
-    // of a channel change, and waiting for the 400ms watchdog added up to a third of a second.
+    // of a channel change, and waiting for the 400ms watchdog added up to a third of a second.  It keeps going until
+    // the clock moves (state playing, at most 3 s past the start): "Tuning" stayed up to 400 ms after the picture played.
     fastWd = setInterval(function () {
-      if (myToken !== token || !st || st.started) { clearInterval(fastWd); fastWd = 0; return; }
+      if (myToken !== token || !st || (st.started && (st.state === 'playing' || Date.now() - st.startedAt > 3000))) { clearInterval(fastWd); fastWd = 0; return; }
       tick(myToken);
     }, 50);
   }
