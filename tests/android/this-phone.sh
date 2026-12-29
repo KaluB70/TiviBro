@@ -79,6 +79,9 @@ adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
 adb shell settings put global hide_error_dialogs 1
 # Android's own "Viewing full screen" hint, shown once, would take the first Back.
 adb shell settings put secure immersive_mode_confirmations confirmed
+# Wi-Fi first: until the emulator has it, it is on mobile data, which the app asks about.
+adb shell svc wifi enable
+for i in $(seq 1 45); do adb shell dumpsys connectivity | grep -E "Active default network|NetworkAgentInfo" | grep -q "WIFI CONNECTED" && break; sleep 2; done; echo "Wi-Fi after $((i * 2)) s"
 adb logcat -c
 adb shell am start -W -n $ACT
 await "Watch on this phone" || fail "no Watch on this phone on the first screen"
