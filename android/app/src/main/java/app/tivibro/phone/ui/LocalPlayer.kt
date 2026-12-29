@@ -396,10 +396,15 @@ private fun PlayerSheets(model: AppModel, id: String, open: String, set: (String
     if (open == "subs") { SubsSheet(model, id, onSendFile = { runCatching { pick.launch(arrayOf("*/*")) } }, onDismiss = { set("") }); return }
     sheet?.let { q -> key(q.id) { QuickSheet(link, q, onOther = { o -> sheet = link.now?.items?.firstOrNull { it.id == o } ?: QuickItem(o, QuickPrefs.name(o), "", false) }, onDismiss = { sheet = null; set("") }) }; return }
     LaunchedEffect(Unit) { while (true) { link.ask(); delay(4000) } }
+    // Asked first, then opened at its full height: a sheet that grew while it slid in stayed as low as its first line.
+    val items = link.now?.items
+    if (items == null) {
+        BackHandler { set("") }
+        Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null) { set("") }, contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(40.dp), color = Color.White, strokeWidth = 3.dp) }
+        return
+    }
     ModalBottomSheet(onDismissRequest = { set("") }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Panel) {
-        val items = link.now?.items
-        if (items == null) Text(tr("Loading…"), color = Muted, modifier = Modifier.padding(20.dp, 8.dp, 20.dp, 32.dp))
-        else Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items.chunked(2).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     row.forEach { q -> QuickTileButton(q, Modifier.weight(1f)) {
