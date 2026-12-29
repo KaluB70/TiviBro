@@ -140,7 +140,7 @@ fun LocalPlayer(model: AppModel, modifier: Modifier = Modifier) {
     val full by model.localFull.collectAsStateWithLifecycle()
     val pip by model.pip.collectAsStateWithLifecycle()
     if (!play.on && !play.open) return
-    TurnToFull(model, play.open && !play.audio && !full && !pip)
+    TurnToFull(model, play.open && !play.audio && !pip)
     Player(model, e, play, false, full || pip, { model.localFull(true) }, { e.stopPlay() }, modifier.fillMaxWidth().aspectRatio(16f / 9f))
 }
 
