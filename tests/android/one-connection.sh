@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # A login that allows one connection, on this phone and a TV at once, on an emulator after this-phone-tv.sh (a TV named
-# SHIELD paired, This phone added).  The TV is tests/mock/other_tv.js, with a real stream from a provider that answers a
+# LG DEV paired, This phone added).  The TV is tests/mock/other_tv.js, with a real stream from a provider that answers a
 # second one with 458 (MOCK_ONE_REQUEST, port 8087).  Asked before the TV is stopped; the provider never refuses the
 # phone; a TV started with its remote takes over; coming back to the app doesn't take the stream from it.
 #   bash tests/android/one-connection.sh <out dir> <the provider's log> <the TV's log>
@@ -11,7 +11,7 @@ refused() { grep -c refused "$PROV"; }
 tv_plays() { for i in $(seq 1 "${1:-15}"); do [ -f $FLAG ] && [ "$(grep -E "^tv: (playing|refused|stopped)" "$TVLOG" | tail -1)" = "tv: playing" ] && return 0; sleep 1; done; return 1; }
 small() { moving 0.05 0.12 0.95 0.30; }
 adb logcat -c; rm -f $FLAG
-adb shell am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'http://10.0.2.2:8087/get.php?username=demo\&password=demo\&type=m3u_plus'" -n $ACT
+adb shell am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'http://10.0.2.2:8087/get.php?username=demo&password=demo&type=m3u_plus'" -n $ACT
 await "Add to the TV" || fail "no Add a playlist"
 tap "This phone"; sleep 1; shot one-0-add
 tap "Add to the TV"; await "Done" 90 || fail "the playlist was not added"
@@ -20,7 +20,7 @@ tap "Done"; sleep 4; shot one-1-home
 tap "Channels"; sleep 8; shot one-2-channels; find_text x >/dev/null
 CH=$(grep -E "Nova News|Metro Report|Global Desk|Capitol Wire" "$OUT/ui.xml.txt" | head -1); [ -n "$CH" ] || fail "no channels on the list"
 touch $FLAG; tv_plays || fail "the TV stand-in does not play"
-tap "$CH"; await "Stop SHIELD?" 20 || fail "not asked before the TV is stopped"
+tap "$CH"; await "Stop LG DEV?" 20 || fail "not asked before the TV is stopped"
 shot one-3-ask; tap "Cancel"; sleep 5
 tv_plays 1 || fail "Cancel stopped the TV"
 small && fail "Cancel, and it plays all the same"
