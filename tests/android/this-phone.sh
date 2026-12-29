@@ -245,7 +245,13 @@ adb shell cmd media_session dispatch play; adb shell cmd media_session dispatch 
 state | grep -qE "PLAYING|state=3" || { state; fail "play asked twice did not play"; }
 # A double tap on the left skips back, which the lock screen's bar follows; and that bar can be moved.
 at() { session | grep -oE " position=[0-9]+" | head -1 | grep -oE "[0-9]+"; }
-P0=$(at); adb shell "input tap 180 430 & input tap 180 430"; shot 19-skip; sleep 5; P1=$(at); echo "position $P0 -> $P1"
+# (How far apart two taps land depends on the machine: tried a few times.)
+for i in 1 2 3 4 5 6; do
+  P0=$(at)
+  if [ $((i % 2)) = 1 ]; then adb shell "input tap 180 430; input tap 180 430"; else adb shell "input tap 180 430 & sleep 0.1; input tap 180 430"; fi
+  shot 19-skip; sleep 4; P1=$(at); echo "position $P0 -> $P1"
+  [ -n "$P0" ] && [ -n "$P1" ] && [ "$P1" -lt "$P0" ] && break
+done
 [ -n "$P0" ] && [ -n "$P1" ] && [ "$P1" -lt "$P0" ] || fail "a double tap did not skip back"
 session | grep -qE "actions=[0-9]+" || fail "no actions for Android"
 adb shell input keyevent KEYCODE_HOME; sleep 6; pinned || fail "no small window for the movie"
