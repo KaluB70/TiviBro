@@ -5473,6 +5473,8 @@ I18n.add('tr', {
   "Your problem report #{n} has a reply from the developer.  It shows when you leave fullscreen.": ["#{n} numaralı sorun bildiriminize geliştiriciden yanıt geldi.  Tam ekrandan çıkınca gösterilir.", "#{n} numaralı sorun bildiriminize geliştiriciden yanıt geldi.  Tam ekrandan çıkınca gösterilir."],
   "Your problem report #{n} has been closed.  It shows when you leave fullscreen.": ["#{n} numaralı sorun bildiriminiz kapatıldı.  Tam ekrandan çıkınca gösterilir.", "#{n} numaralı sorun bildiriminiz kapatıldı.  Tam ekrandan çıkınca gösterilir."],
   "Your provider allows one connection at a time on this login, and it seems to be in use (error {x}): another TV or app, a recording, or a stream that hasn't closed yet.  Stop the other one, or wait a few seconds, then press OK.": "Sağlayıcınız bu girişte aynı anda tek bağlantıya izin veriyor ve bağlantı kullanımda görünüyor (hata {x}): başka bir TV veya uygulama, bir kayıt ya da henüz kapanmamış bir yayın.  Diğerini durdurun veya birkaç saniye bekleyin, sonra OK'e basın.",
+  "Stopped here: {x} is using this login now, and it allows one connection.": "Burada durduruldu: {x} şimdi bu girişi kullanıyor ve tek bağlantıya izin veriliyor.",
+  "another device": "başka bir cihaz",
   "Your settings couldn't be saved first (HTTP {x}), so nothing was changed.": "Ayarlarınız önce kaydedilemedi (HTTP {x}), bu yüzden hiçbir şey değiştirilmedi.",
   "Your suffixes": "Sonekleriniz",
   "Your suffixes, comma separated": "Sonekleriniz, virgülle ayrılmış",

@@ -4683,6 +4683,8 @@ I18n.add('fr', {
   "Your problem report #{n} has a reply from the developer.  It shows when you leave fullscreen.": ["Votre rapport de problème n° {n} a reçu une réponse du développeur.  Elle s'affiche quand vous quittez le plein écran.", "Votre rapport de problème n° {n} a reçu une réponse du développeur.  Elle s'affiche quand vous quittez le plein écran."],
   "Your problem report #{n} has been closed.  It shows when you leave fullscreen.": ["Votre rapport de problème n° {n} a été clos.  Il s'affiche quand vous quittez le plein écran.", "Votre rapport de problème n° {n} a été clos.  Il s'affiche quand vous quittez le plein écran."],
   "Your provider allows one connection at a time on this login, and it seems to be in use (error {x}): another TV or app, a recording, or a stream that hasn't closed yet.  Stop the other one, or wait a few seconds, then press OK.": "Votre fournisseur n'autorise qu'une connexion à la fois avec cet identifiant, et elle semble déjà utilisée (erreur {x}) : une autre TV ou appli, un enregistrement, ou un flux qui n'est pas encore fermé.  Arrêtez l'autre, ou attendez quelques secondes, puis appuyez sur OK.",
+  "Stopped here: {x} is using this login now, and it allows one connection.": "Arrêté ici : {x} utilise maintenant ce compte, qui n'autorise qu'une connexion.",
+  "another device": "un autre appareil",
   "Your settings couldn't be saved first (HTTP {x}), so nothing was changed.": "Vos réglages n'ont pas pu être enregistrés d'abord (HTTP {x}), donc rien n'a été modifié.",
   "Your suffixes": "Vos suffixes",
   "Your suffixes, comma separated": "Vos suffixes, séparés par des virgules",

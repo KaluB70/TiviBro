@@ -5461,6 +5461,8 @@ I18n.add('hr', {
   "Your problem report #{n} has a reply from the developer.  It shows when you leave fullscreen.": ["Tvoja prijava problema #{n} ima odgovor programera.  Prikazat će se kad izađeš iz cijelog zaslona.", "Tvoja prijava problema #{n} ima odgovor programera.  Prikazat će se kad izađeš iz cijelog zaslona.", "Tvoja prijava problema #{n} ima odgovor programera.  Prikazat će se kad izađeš iz cijelog zaslona."],
   "Your problem report #{n} has been closed.  It shows when you leave fullscreen.": ["Tvoja prijava problema #{n} je zatvorena.  Prikazat će se kad izađeš iz cijelog zaslona.", "Tvoja prijava problema #{n} je zatvorena.  Prikazat će se kad izađeš iz cijelog zaslona.", "Tvoja prijava problema #{n} je zatvorena.  Prikazat će se kad izađeš iz cijelog zaslona."],
   "Your provider allows one connection at a time on this login, and it seems to be in use (error {x}): another TV or app, a recording, or a stream that hasn't closed yet.  Stop the other one, or wait a few seconds, then press OK.": "Tvoj pružatelj dopušta jednu vezu odjednom na ovoj prijavi i čini se da je zauzeta (pogreška {x}): drugi TV ili aplikacija, snimanje ili stream koji se još nije zatvorio.  Zaustavi drugi ili pričekaj nekoliko sekundi, pa pritisni OK.",
+  "Stopped here: {x} is using this login now, and it allows one connection.": "Zaustavljeno ovdje: {x} sada koristi ovu prijavu, a ona dopušta jednu vezu.",
+  "another device": "drugi uređaj",
   "Your settings couldn't be saved first (HTTP {x}), so nothing was changed.": "Najprije nije bilo moguće spremiti tvoje postavke (HTTP {x}), pa ništa nije promijenjeno.",
   "Your suffixes": "Tvoji sufiksi",
   "Your suffixes, comma separated": "Tvoji sufiksi, odvojeni zarezom",

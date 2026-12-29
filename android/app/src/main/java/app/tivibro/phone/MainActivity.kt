@@ -472,6 +472,7 @@ private fun App(model: AppModel, link: MutableStateFlow<String?>, shared: Mutabl
     val pip by model.pip.collectAsStateWithLifecycle()
     if (pip) app.tivibro.phone.ui.LocalPip()
     app.tivibro.phone.ui.LocalData()
+    app.tivibro.phone.ui.ConnQuestion(model)
 
     // A Dropbox sign-in under way (started in Settings > My media > Add media): over whatever screen is open,
     // since Android may have recreated the app while the browser was open.  Added: show that TV's My media.

@@ -190,6 +190,19 @@ fun LocalData() {
     )
 }
 
+/** Asked before a TV is stopped to free the one connection a login allows (AppModel.claim), over whatever screen is open. */
+@Composable
+fun ConnQuestion(model: AppModel) {
+    val q = model.connAsk.collectAsStateWithLifecycle().value ?: return
+    AlertDialog(
+        onDismissRequest = { model.answerConn(q, false) }, containerColor = Panel,
+        title = { Text(tr("Stop {x}?", "x" to q.names)) },
+        text = { Text(tr("{x} is playing with this login, and your provider allows one connection at a time.  It has to stop there before this can play.", "x" to q.names)) },
+        confirmButton = { TextButton(onClick = { model.answerConn(q, true) }) { Text(tr("Stop and play")) } },
+        dismissButton = { TextButton(onClick = { model.answerConn(q, false) }) { Text(tr("Cancel")) } },
+    )
+}
+
 /* What TiviBro asks (state.dialog): its own page is hidden here, so its PIN box, menus and Who's watching show as the
    app's own.  [onLeave]: Who's watching left without an answer, so This phone's screens are left too. */
 @Composable

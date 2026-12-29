@@ -6018,6 +6018,8 @@ I18n.add('pt-BR', {
   "Your problem report #{n} has a reply from the developer.  It shows when you leave fullscreen.": ["Seu relato de problema #{n} tem uma resposta do desenvolvedor.  Ela aparece quando você sai da tela cheia.", "Seu relato de problema #{n} tem uma resposta do desenvolvedor.  Ela aparece quando você sai da tela cheia."],
   "Your problem report #{n} has been closed.  It shows when you leave fullscreen.": ["Seu relato de problema #{n} foi encerrado.  Ele aparece quando você sai da tela cheia.", "Seu relato de problema #{n} foi encerrado.  Ele aparece quando você sai da tela cheia."],
   "Your provider allows one connection at a time on this login, and it seems to be in use (error {x}): another TV or app, a recording, or a stream that hasn't closed yet.  Stop the other one, or wait a few seconds, then press OK.": "Seu provedor permite uma conexão por vez neste login, e ela parece estar em uso (erro {x}): outra TV ou app, uma gravação ou uma transmissão que ainda não fechou.  Pare a outra ou espere alguns segundos e pressione OK.",
+  "Stopped here: {x} is using this login now, and it allows one connection.": "Parado aqui: {x} está usando este login agora, e ele permite uma conexão.",
+  "another device": "outro dispositivo",
   "Your settings couldn't be saved first (HTTP {x}), so nothing was changed.": "Não foi possível salvar suas configurações antes (HTTP {x}), então nada foi alterado.",
   "Your suffixes": "Seus sufixos",
   "Your suffixes, comma separated": "Seus sufixos, separados por vírgula",

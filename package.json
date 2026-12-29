@@ -58,7 +58,7 @@
     "test:engines": "bash tests/engines/run.sh",
     "soak:backup": "node tests/soak/backup.js",
     "soak:boot": "node tests/soak/boot.js",
-    "posttest": "node tests/unit/companion-local.test.js",
+    "posttest": "node tests/unit/companion-local.test.js && node tests/unit/oneconn.test.js",
     "version:bump": "bash scripts/bump-version.sh",
     "release": "bash scripts/release.sh",
     "manifest": "node scripts/gen-manifest.js",

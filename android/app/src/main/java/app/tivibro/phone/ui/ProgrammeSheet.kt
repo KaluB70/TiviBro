@@ -199,7 +199,7 @@ fun ProgrammeSheet(model: AppModel, id: String, key: String, start: Long, first:
                         Icon(Icons.Rounded.PlayArrow, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(if (playing == x.key) onTvWord() else watchWord())
                     }
                     if (x.fromStart) OutlinedButton(onClick = {
-                        scope.launch { try { model.catchup(id, x.key, p.start); model.say(tr("Playing from the start on the TV")); onDismiss() } catch (e: Exception) { model.say(e.message ?: tr("The TV didn't answer.")) } }
+                        scope.launch { try { if (model.catchup(id, x.key, p.start)) { model.say(tr("Playing from the start on the TV")); onDismiss() } } catch (e: Exception) { model.say(e.message ?: tr("The TV didn't answer.")) } }
                     }) { Icon(Icons.Rounded.Replay, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Watch from the start")) }
                     if (p.start > now) OutlinedButton(onClick = {
                         scope.launch {
