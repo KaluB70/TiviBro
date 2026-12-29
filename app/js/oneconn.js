@@ -76,6 +76,8 @@ var OneConn = (function () {
     var u = use({}), p = playlist();
     if (!u.on || !u.key || u.key !== a.key) return Promise.resolve({ stopped: 0, free: 1 });
     Log.info('phone', 'Stopped: ' + (a.by || 'another device') + ' plays with this login, which allows one connection');
+    // Out of the full screen first, as with Back: its channel banner stayed over the list.
+    if (Views.full && !Platform.phone) Views.runAction('exit', 'player');
     Views.stopAll(); tick();
     U.toast(I18n.t('Stopped here: {x} is using this login now, and it allows one connection.', { x: a.by || I18n.t('another device') }), 7000);
     return settled(p).then(function (free) { return { stopped: 1, free: free }; });

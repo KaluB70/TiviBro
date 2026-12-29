@@ -48,6 +48,7 @@ const used = () => fetch(P + '/player_api.php?username=demo&password=demo').then
   if (next.body) await next.body.cancel();
   const said = await page.evaluate(() => (document.getElementById('toast') || {}).innerText || '');
   ok('the TV says why', /Pixel/.test(said), said);
+  ok('the full screen is left, its banner too', await page.evaluate(() => !Views.full && document.getElementById('osd').classList.contains('hidden')));
   await page.screenshot({ path: process.env.SHOT || '/tmp/one-connection.png' });
   ok('nothing plays on it any more', !(await conn({})).on && await page.evaluate(() => !Views.playing));
   ok('no page errors', !errs.length, errs);

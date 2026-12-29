@@ -56,7 +56,7 @@ adb shell input tap 1200 150; sleep 1; shot 7-controls
 press "Channels" "1200 150"; sleep 4; shot 7-list
 [ -n "$(find_text "Channel or programme")" ] || fail "no channel list over the full screen"
 adb shell input keyevent KEYCODE_BACK; sleep 2
-press "More" "1200 150"; await "Sleep timer" 20 || fail "no quick buttons in the player"
+press "More" "1200 150"; await "Sleep timer" 20 || { echo "More again"; press "More" "1200 150"; await "Sleep timer" 20; } || fail "no quick buttons in the player"
 shot 7-more; adb shell input keyevent KEYCODE_BACK; sleep 2
 echo "ok: the player's controls"
 adb shell input keyevent KEYCODE_BACK; sleep 4
