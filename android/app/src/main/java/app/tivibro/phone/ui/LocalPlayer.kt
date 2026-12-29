@@ -5,7 +5,23 @@ package app.tivibro.phone.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.BrightnessMedium
+import androidx.compose.material.icons.rounded.FitScreen
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.ZoomOutMap
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -51,7 +67,6 @@ import androidx.compose.ui.window.DialogProperties
 import app.tivibro.phone.proto.HereAsk
 import org.json.JSONObject
 import android.app.Activity
-import android.content.pm.ActivityInfo
 import android.widget.FrameLayout
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -125,10 +140,11 @@ fun LocalPlayer(model: AppModel, modifier: Modifier = Modifier) {
     val full by model.localFull.collectAsStateWithLifecycle()
     val pip by model.pip.collectAsStateWithLifecycle()
     if (!play.on && !play.open) return
+    TurnToFull(model, play.open && !play.audio && !full && !pip)
     Player(model, e, play, false, full || pip, { model.localFull(true) }, { e.stopPlay() }, modifier.fillMaxWidth().aspectRatio(16f / 9f))
 }
 
-/** The player over everything, sideways, without Android's own bars.  Back returns to the small one. */
+/** The player over everything, sideways ([LocalTurn]), without Android's own bars.  Back returns to the small one. */
 @Composable
 fun LocalFull(model: AppModel) {
     val e = Local.engine ?: return
@@ -138,14 +154,12 @@ fun LocalFull(model: AppModel) {
     BackHandler { model.localFull(false) }
     DisposableEffect(a) {
         val bars = a?.let { WindowCompat.getInsetsController(it.window, it.window.decorView) }
-        a?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         bars?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         bars?.hide(WindowInsetsCompat.Type.systemBars())
-        onDispose {
-            a?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            bars?.show(WindowInsetsCompat.Type.systemBars())
-        }
+        onDispose { bars?.show(WindowInsetsCompat.Type.systemBars()); e.crop(false) }
     }
+    // Nothing on any more (a movie at its end, the sleep timer): back to the app, not a black screen.
+    LaunchedEffect(play.on || play.open) { if (!play.on && !play.open) { delay(1500); model.localFull(false) } }
     Player(model, e, play, true, pip, { model.localFull(false) }, { model.localFull(false); e.stopPlay() }, Modifier.fillMaxSize())
 }
 
@@ -225,9 +239,51 @@ private fun Player(model: AppModel, e: LocalEngine, play: LocalPlay, full: Boole
     var touched by remember { mutableIntStateOf(0) }
     var open by remember { mutableStateOf("") }          // "subs", "more" or "channels"
     val time by e.time.collectAsStateWithLifecycle()
+    val lock by model.localLock.collectAsStateWithLifecycle()
+    val locked = full && lock
+    val ctx = LocalContext.current
+    val levels = remember(ctx) { Levels(activityOf(ctx)) }
+    var level by remember { mutableFloatStateOf(0f) }
+    var levelOf by remember { mutableStateOf<Boolean?>(null) }          // the brightness (true) or the volume being set
+    var levelN by remember { mutableIntStateOf(0) }
+    LaunchedEffect(levelN) { if (levelOf != null) { delay(900); levelOf = null } }
+    var skipped by remember { mutableIntStateOf(0) }                    // seconds skipped by these taps, back when negative
+    var skipN by remember { mutableIntStateOf(0) }
+    LaunchedEffect(skipN) { if (skipped != 0) { delay(800); skipped = 0 } }
+    var crop by remember { mutableStateOf(full && e.cropped(ctx)) }
+    if (full) {
+        LaunchedEffect(crop) { e.crop(crop) }
+        DisposableEffect(levels) { onDispose { levels.reset() } }
+        if (locked) BackHandler { buttons = true; touched++ }
+    }
+    fun cropTo(on: Boolean) { if (on != crop) { crop = on; e.keepCropped(ctx, on) } }
+    // Where a double tap can go: back where there is something to go back to, ahead where it isn't live.
+    fun canSkip(back: Boolean) = !locked && open != "channels" && time?.let { it.seek && (back || it.kind != "live" || it.behind > 0) } == true
+    fun skipBy(back: Boolean, times: Int) {
+        val by = (time?.skip ?: 30) * (if (back) -1 else 1)
+        if (skipped != 0 && (skipped < 0) != back) skipped = 0
+        repeat(times) { e.skip(by) }; skipped += by * times; skipN++
+    }
+    fun toggle() { if (open == "channels") open = "" else buttons = !buttons }
+    val tap by rememberUpdatedState { x: Float, times: Int ->
+        val back = x < 0.5f
+        // One more tap on the same side goes on skipping.
+        if (canSkip(back) && (times == 2 || skipped != 0 && (skipped < 0) == back)) skipBy(back, times) else if (times == 1) toggle()
+    }
+    val slide by rememberUpdatedState { left: Boolean, by: Float ->
+        if (!locked && open.isEmpty()) {
+            if (by.isNaN()) level = levels.get(left) else { level = (level + by * 1.3f).coerceIn(0f, 1f); levels.set(left, level) }
+            levelOf = left; levelN++
+        }
+    }
+    val pinch by rememberUpdatedState { apart: Boolean -> if (!locked && open.isEmpty()) cropTo(apart) }
+    // Without anything to skip a tap answers at once, not after the wait for a second one.
+    val twice = time?.seek == true && !locked
     LaunchedEffect(buttons, touched, play.playing) { if (buttons && play.playing) { delay(4000); buttons = false } }
     fun act(f: () -> Unit) { touched++; f() }
-    Box(modifier.background(Color.Black).clickable(remember { MutableInteractionSource() }, null, onClickLabel = null) { if (open == "channels") open = "" else buttons = !buttons }) {
+    Box(modifier.background(Color.Black).semantics { onClick { toggle(); true } }
+        .pointerInput(twice) { detectTapGestures(onDoubleTap = if (twice) ({ at -> tap(at.x / size.width, 2) }) else null) { at -> tap(at.x / size.width, 1) } }
+        .then(if (full) Modifier.pointerInput(Unit) { slides({ l, by -> slide(l, by) }, { pinch(it) }) } else Modifier)) {
         if (!elsewhere) AndroidView(factory = { FrameLayout(it).apply { clipChildren = true } }, update = { e.show(it) }, onRelease = { e.hide(it) }, modifier = Modifier.fillMaxSize())
         // The sound alone: said where the picture was, whose last frame would look stuck.
         if (play.audio) Column(Modifier.fillMaxSize().background(Color.Black), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
@@ -237,8 +293,15 @@ private fun Player(model: AppModel, e: LocalEngine, play: LocalPlay, full: Boole
         if (play.error.isNotBlank() && !play.playing) Text(play.error, color = Color.White, textAlign = TextAlign.Center, maxLines = if (buttons) 2 else 5, overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodyMedium, modifier = Modifier.align(if (buttons) Alignment.TopCenter else Alignment.BottomCenter).padding(24.dp, if (buttons) 44.dp else 12.dp))
         else if (play.buffering && !buttons) CircularProgressIndicator(Modifier.align(Alignment.Center).size(40.dp), color = Color.White, strokeWidth = 3.dp)
-        if (buttons) {
-            Box(Modifier.fillMaxSize().background(Color(0x80000000)))
+        // Said on the side it was tapped, and the level being set at the top.
+        if (skipped != 0) Pill(if (skipped < 0) Icons.Rounded.FastRewind else Icons.Rounded.FastForward, Modifier.align(if (skipped < 0) Alignment.CenterStart else Alignment.CenterEnd).padding(horizontal = if (full) 72.dp else 24.dp)) {
+            Text(if (skipped < 0) tr("{n} s back", "n" to -skipped) else tr("{n} s ahead", "n" to skipped), color = Color.White, style = MaterialTheme.typography.labelLarge)
+        }
+        levelOf?.let { light -> Pill(if (light) Icons.Rounded.BrightnessMedium else Icons.AutoMirrored.Rounded.VolumeUp, Modifier.align(Alignment.TopCenter).padding(top = 24.dp)) {
+            LinearProgressIndicator(progress = { level }, color = Color.White, trackColor = Color(0x55FFFFFF), modifier = Modifier.width(140.dp))
+        } }
+        if (buttons && locked) PlayerButton(Icons.Rounded.LockOpen, tr("Unlock"), 30.dp, Modifier.align(Alignment.BottomCenter).padding(bottom = 28.dp).size(60.dp).background(Color(0x99000000), RoundedCornerShape(30.dp))) { model.localLock(false); touched++ }
+        else if (buttons) Box(Modifier.fillMaxSize().background(Color(0x80000000)).then(if (full) Modifier.windowInsetsPadding(WindowInsets.displayCutout) else Modifier)) {
             Column(Modifier.align(Alignment.TopStart).padding(16.dp, 10.dp, 56.dp, 0.dp)) {
                 Text(play.title, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (play.sub.isNotBlank()) Text(play.sub, color = Color(0xCCFFFFFF), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -264,6 +327,10 @@ private fun Player(model: AppModel, e: LocalEngine, play: LocalPlay, full: Boole
                     if (play.live) PlayerButton(Icons.Rounded.SwapHoriz, tr("Last channel"), 24.dp) { act { e.press("last") } }
                     if (full && play.live) PlayerButton(Icons.AutoMirrored.Rounded.List, tr("Channels"), 24.dp) { open = "channels"; buttons = false }
                     PlayerButton(Icons.Rounded.MoreHoriz, tr("More"), 24.dp) { open = "more" }
+                    if (full) {
+                        PlayerButton(if (crop) Icons.Rounded.FitScreen else Icons.Rounded.ZoomOutMap, if (crop) tr("Whole picture") else tr("Fill the screen"), 24.dp) { act { cropTo(!crop) } }
+                        PlayerButton(Icons.Rounded.Lock, tr("Lock the buttons"), 24.dp) { model.localLock(true); buttons = false }
+                    }
                     Spacer(Modifier.weight(1f))
                     PlayerButton(if (full) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen, if (full) tr("Leave full screen") else tr("Full screen"), 28.dp, onClick = onFull)
                 }
@@ -346,6 +413,14 @@ private fun PlayerSheets(model: AppModel, id: String, open: String, set: (String
                 }
             }
         }
+    }
+}
+
+/* A few words or a level over the picture, for a moment. */
+@Composable
+private fun Pill(icon: ImageVector, modifier: Modifier, what: @Composable () -> Unit) {
+    Row(modifier.background(Color(0xB3000000), RoundedCornerShape(24.dp)).padding(16.dp, 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Icon(icon, null, tint = Color.White, modifier = Modifier.size(22.dp)); what()
     }
 }
 

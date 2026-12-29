@@ -59,11 +59,27 @@ class PhonePlayService : Service() {
                 override fun onSkipToNext() = PhoneEngine.press("chup")
                 override fun onSkipToPrevious() = PhoneEngine.press("chdown")
                 override fun onStop() = PhoneEngine.stopPlay()
+                override fun onSeekTo(pos: Long) { PhoneEngine.time.value?.let { PhoneEngine.seekTo(it.from + pos); told = null } }
+                override fun onRewind() { PhoneEngine.time.value?.let { PhoneEngine.skip(-it.skip) } }
+                override fun onFastForward() { PhoneEngine.time.value?.let { PhoneEngine.skip(it.skip) } }
             })
             isActive = true
         }
         wake = getSystemService(android.os.PowerManager::class.java)?.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "tivibro:playing")?.apply { setReferenceCounted(false) }
         scope.launch { PhoneEngine.play.collect { show(it) } }
+        // The bar runs on by itself: said again only when it is somewhere else than Android thinks (a skip, a stall).
+        scope.launch { PhoneEngine.time.collect { t -> if (moved(place(t))) show(PhoneEngine.play.value) } }
+    }
+
+    /* The lock screen's bar, for a movie or a past programme: where it is and how long, in ms.  Live has none. */
+    private class Place(val at: Long, val length: Long, val said: Long = android.os.SystemClock.elapsedRealtime())
+    private var told: Place? = null
+    private var toldRuns = false
+    private fun place(t: PhoneTime?): Place? = t?.takeIf { it.seek && it.kind != "live" && it.to > it.from }?.let { Place((it.at - it.from).coerceIn(0, it.to - it.from), it.to - it.from) }
+    private fun moved(p: Place?): Boolean {
+        val was = told
+        if (p == null || was == null) return p != null || was != null
+        return p.length != was.length || kotlin.math.abs(p.at - (was.at + if (toldRuns) p.said - was.said else 0L)) > 2500
     }
 
     // A button of the notification (Android 12 and older draw these; newer ones take the session's).
@@ -85,13 +101,16 @@ class PhonePlayService : Service() {
         if (s.on || s.open) { ending?.cancel(); ending = null }
         else if (ending == null) ending = scope.launch { delay(5000); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
         val w = PhoneEngine.words
+        val bar = place(PhoneEngine.time.value); told = bar; toldRuns = s.playing
         val title = s.title.ifBlank { "TiviBro" }
         val sub = if (s.askData) w("Play over mobile data?") else s.sub
-        ses.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, title).putString(MediaMetadata.METADATA_KEY_ARTIST, sub).build())
+        ses.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, title).putString(MediaMetadata.METADATA_KEY_ARTIST, sub)
+            .putLong(MediaMetadata.METADATA_KEY_DURATION, bar?.length ?: -1L).build())
         val can = PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_STOP or
-            (if (s.live) PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS else 0L)
+            (if (s.live) PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS else 0L) or
+            (if (bar != null) PlaybackState.ACTION_SEEK_TO or PlaybackState.ACTION_REWIND or PlaybackState.ACTION_FAST_FORWARD else 0L)
         val st = if (s.playing) PlaybackState.STATE_PLAYING else if (s.buffering) PlaybackState.STATE_BUFFERING else PlaybackState.STATE_PAUSED
-        ses.setPlaybackState(PlaybackState.Builder().setActions(can).setState(st, PlaybackState.PLAYBACK_POSITION_UNKNOWN, if (s.playing) 1f else 0f).build())
+        ses.setPlaybackState(PlaybackState.Builder().setActions(can).setState(st, bar?.at ?: PlaybackState.PLAYBACK_POSITION_UNKNOWN, if (s.playing) 1f else 0f).build())
         // The page's own clockwork (a channel that has to be opened again) goes on with the screen off, for an hour at most a time.
         if (s.playing || s.buffering) { if (wake?.isHeld != true) wake?.acquire(60 * 60_000L) } else if (wake?.isHeld == true) wake?.release()
         val open = packageManager.getLaunchIntentForPackage(packageName)?.let { PendingIntent.getActivity(this, 1, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT) }

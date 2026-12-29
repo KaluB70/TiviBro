@@ -288,7 +288,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     private val _full = MutableStateFlow(false)
     /** This phone's picture fills the screen (LocalPlayer.kt LocalFull). */
     val localFull: StateFlow<Boolean> = _full.asStateFlow()
-    fun localFull(on: Boolean) { _full.value = on }
+    fun localFull(on: Boolean) { _full.value = on; if (!on) _lock.value = false }
+    private val _lock = MutableStateFlow(false)
+    /** The full screen's buttons and gestures are locked, so a touch does nothing. */
+    val localLock: StateFlow<Boolean> = _lock.asStateFlow()
+    fun localLock(on: Boolean) { _lock.value = on }
     private val _pip = MutableStateFlow(false)
     /** The app is a small window over other apps, showing this phone's picture (MainActivity). */
     val pip: StateFlow<Boolean> = _pip.asStateFlow()

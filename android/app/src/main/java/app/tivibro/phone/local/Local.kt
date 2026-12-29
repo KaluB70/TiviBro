@@ -49,6 +49,11 @@ interface LocalEngine {
     fun press(key: String)
     /** The sound without the picture, also with the app left. */
     fun audio(on: Boolean)
+    /** The picture fills the whole screen, cut at its edges, whatever aspect is chosen; and whether the full screen was
+     *  last left that way. */
+    fun crop(on: Boolean)
+    fun cropped(c: android.content.Context): Boolean
+    fun keepCropped(c: android.content.Context, on: Boolean)
     /** The answer to [LocalPlay.askData]; [always]: not asked again. */
     fun answerData(yes: Boolean, always: Boolean)
     fun dataAlways(c: android.content.Context): Boolean

@@ -123,6 +123,37 @@ echo "ok: the player's controls"
 adb shell input keyevent KEYCODE_BACK; sleep 4
 picture 0.05 0.12 0.95 0.30 || fail "no picture after full screen"
 shot 8-back
+# Turned by hand: sideways is full screen, upright the app again; left by Back while held sideways, it stays upright.
+wide() { adb exec-out screencap -p > /tmp/w.png; python3 -c "from PIL import Image;import sys;w,h=Image.open('/tmp/w.png').size;sys.exit(0 if w>h else 1)"; }
+hold() { adb emu sensor set acceleration "$1" >/dev/null; sleep 6; }
+adb shell settings put system accelerometer_rotation 1
+hold 0:9.81:0; wide && fail "upright, but the screen is sideways"
+hold 9.81:0:0; wide || fail "turned sideways, the screen did not turn"
+picture 0.2 0.2 0.8 0.8 || fail "no full screen after turning the phone"; shot 8-turned
+hold 0:9.81:0; wide && fail "turned upright, the full screen stays"
+picture 0.05 0.12 0.95 0.30 || fail "no picture after turning the phone upright"
+hold 9.81:0:0; wide || fail "the second turn did nothing"
+adb shell input keyevent KEYCODE_BACK; sleep 5; wide && fail "Back while held sideways did not leave the full screen"
+hold 0:9.81:0; sleep 2; hold 9.81:0:0; wide || fail "after Back the phone no longer turns"
+# Slides: brightness on the left, volume on the right.
+light() { adb shell dumpsys window windows | grep -oE "(sbrt|screenBrightness)=[0-9.]+" | head -1; }
+vol() { adb shell cmd media_session volume --stream 3 --get | grep -oE "volume is [0-9]+" | grep -oE "[0-9]+"; }
+adb shell cmd media_session volume --stream 3 --set 5 >/dev/null; sleep 5; V0=$(vol)
+adb shell input swipe 1800 800 1800 400 600; shot 8-volume; V1=$(vol); echo "volume $V0 -> $V1"
+[ "$V1" -gt "$V0" ] || fail "sliding up on the right did not raise the volume"
+adb shell input swipe 600 400 600 800 600; shot 8-brightness; L=$(light); echo "brightness: $L"
+[ -n "$L" ] || fail "sliding on the left did not set the brightness"
+# Locked: a slide and Back do nothing, Unlock brings the buttons back.
+press "Lock the buttons" "1200 150"; sleep 2; V0=$(vol); adb shell input swipe 1800 400 1800 800 600
+[ "$(vol)" = "$V0" ] || fail "the volume moved while locked"
+adb shell input keyevent KEYCODE_BACK; sleep 1; wide || fail "Back left the locked full screen"; shot 8-locked
+press "Unlock" "1200 150"; sleep 5
+press "Fill the screen" "1200 150"; sleep 6; shot 8-filled
+picture 0.0 0.2 0.05 0.8 || fail "Fill the screen left the sides black"
+press "Whole picture" "1200 150"; sleep 5
+hold 0:9.81:0; wide && fail "the full screen stays after unlocking and turning upright"
+[ -z "$(light)" ] || fail "the brightness stays set after the full screen"
+echo "ok: turning the phone, slides, lock and fill"
 press "Channel up"; sleep 5
 picture 0.05 0.12 0.95 0.30 || fail "no picture after changing the channel"
 shot 9-next; echo "ok: the next channel plays"
@@ -212,6 +243,11 @@ adb shell cmd media_session dispatch pause; adb shell cmd media_session dispatch
 state | grep -qE "PAUSED|state=2" || { state; fail "pause asked twice did not pause"; }
 adb shell cmd media_session dispatch play; adb shell cmd media_session dispatch play; sleep 3
 state | grep -qE "PLAYING|state=3" || { state; fail "play asked twice did not play"; }
+# A double tap on the left skips back, which the lock screen's bar follows; and that bar can be moved.
+at() { session | grep -oE " position=[0-9]+" | head -1 | grep -oE "[0-9]+"; }
+P0=$(at); adb shell "input tap 180 430 & input tap 180 430"; shot 19-skip; sleep 5; P1=$(at); echo "position $P0 -> $P1"
+[ -n "$P0" ] && [ -n "$P1" ] && [ "$P1" -lt "$P0" ] || fail "a double tap did not skip back"
+session | grep -qE "actions=[0-9]+" || fail "no actions for Android"
 adb shell input keyevent KEYCODE_HOME; sleep 6; pinned || fail "no small window for the movie"
 adb shell am start -W -n $ACT; sleep 4; press "Stop"; sleep 3; echo "ok: a movie"
 adb logcat -d > "$OUT/logcat.txt"
