@@ -82,11 +82,10 @@ var Phone = (function () {
   /* Does what the phone app asked (a key, typing, a setting, a backup and the rest), waiting until TiviBro is ready
      unless it's one of the EARLY asks.  The phone's activity keeps the screensaver away. */
   function run(c, tries) {
-    // The phone looking which login plays here (oneconn.js) is nobody using this TV: its screensaver may come.
-    if (c.type === 'ask' && c.what === 'conn' && ready()) return answer(c);
     // Anything from the phone (typing into a box, the touchpad, a question) is someone using TiviBro: the TV's
     // screensaver waits, as for a button press (discussion #36: it came up over the set-up screen while typing).
-    if (typeof Awake !== 'undefined' && Awake.touch) Awake.touch();
+    // Not its look at which login plays here (oneconn.js), every few seconds by itself.
+    if (c.what !== 'conn' && typeof Awake !== 'undefined' && Awake.touch) Awake.touch();
     if (c.type === 'ask' && EARLY[c.what]) return answer(c);
     if (!ready()) {
       if ((tries || 0) < 60) setTimeout(function () { run(c, (tries || 0) + 1); }, 500);
