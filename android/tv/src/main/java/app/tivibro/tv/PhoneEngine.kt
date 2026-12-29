@@ -178,6 +178,12 @@ object PhoneEngine {
         look(400)
     }
 
+    private var crop = false
+    /** The full screen's picture cut to fill it (BoxPlayer.crop), and that choice kept for the next time. */
+    fun crop(on: Boolean) { crop = on; box?.crop(on) }
+    fun cropped(c: Context): Boolean = prefs(c).getBoolean("crop", false)
+    fun keepCropped(c: Context, on: Boolean) = prefs(c).edit().putBoolean("crop", on).apply()
+
     private var asked: Boolean? = null        // play or pause just asked for, shown until the page says the same
     private val forget = Runnable { asked = null; tell() }
     /** Play or pause, as asked: never the other way round, however often it is tapped or while the video loads. */
@@ -322,7 +328,7 @@ object PhoneEngine {
         }
         st.setBackgroundColor(Color.BLACK)
         stage = st
-        box = BoxPlayer(null, st, w, phone = true, cut = { main.post { go(false) } }) { tell() }
+        box = BoxPlayer(null, st, w, phone = true, cut = { main.post { go(false) } }) { tell() }.also { it.crop(crop) }
         w.addJavascriptInterface(Bridge(app), "TiviBroAndroid")
         w.setInitialScale(W * 100 / 1920)
         w.loadUrl(PAGE)

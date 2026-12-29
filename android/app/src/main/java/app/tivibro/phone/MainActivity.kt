@@ -468,6 +468,7 @@ private fun App(model: AppModel, link: MutableStateFlow<String?>, shared: Mutabl
     if (localFull && here != null) {
         app.tivibro.phone.ui.LocalFull(model)
     }
+    if (here != null) app.tivibro.phone.ui.LocalTurn(model)
     val pip by model.pip.collectAsStateWithLifecycle()
     if (pip) app.tivibro.phone.ui.LocalPip()
     app.tivibro.phone.ui.LocalData()

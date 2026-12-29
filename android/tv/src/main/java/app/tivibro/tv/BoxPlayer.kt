@@ -313,14 +313,17 @@ class BoxPlayer(private val activity: android.app.Activity?, private val root: F
     // The aspect chosen (Options > Aspect), by the page's names for them.
     private var shape = "contain"
     fun shape(mode: String) { val m = mode.ifEmpty { "contain" }; if (m == shape) return; shape = m; surface?.let { if (phone) fill(it) } }
+    // A phone's full screen filled edge to edge, over the aspect chosen.
+    private var crop = false
+    fun crop(on: Boolean) { if (crop == on) return; crop = on; resized() }
     /* The picture's size in a [w] by [h] space for the aspect chosen, [a] its own shape: the page's own rules
        (player.js aspectFit), which work on its hidden page's size.  Larger than the space: cut at its edges. */
     private fun sized(w: Float, h: Float, a: Float): Pair<Float, Float> {
         fun fit(r: Float) = if (r > w / h) w to w / r else h * r to h
         val own = shape.substringAfter(':').toFloatOrNull()
         return when {
-            shape == "fill" -> w to h
-            shape == "cover" -> if (a > w / h) h * a to h else w to w / a
+            shape == "fill" && !crop -> w to h
+            crop || shape == "cover" -> if (a > w / h) h * a to h else w to w / a
             shape == "4:3" -> fit(4f / 3)
             shape == "14:9" -> fit(14f / 9)
             shape == "16:9" -> fit(16f / 9)
