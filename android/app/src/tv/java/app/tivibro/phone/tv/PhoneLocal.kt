@@ -52,6 +52,7 @@ class PhoneLocal : LocalEngine {
     override fun crop(on: Boolean) = PhoneEngine.crop(on)
     override fun cropped(c: Context) = PhoneEngine.cropped(c)
     override fun keepCropped(c: Context, on: Boolean) = PhoneEngine.keepCropped(c, on)
+    override fun beforeOpen(f: (mine: Boolean, go: (Boolean) -> Unit) -> Unit) { PhoneEngine.beforeOpen = f }
     override fun answerData(yes: Boolean, always: Boolean) = PhoneEngine.answerData(yes, always)
     override fun dataAlways(c: Context) = PhoneEngine.dataAlways(c)
     override fun setDataAlways(c: Context, on: Boolean) = PhoneEngine.setDataAlways(c, on)

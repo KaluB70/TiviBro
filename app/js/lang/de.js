@@ -5477,6 +5477,8 @@ I18n.add('de', {
   "Your problem report #{n} has a reply from the developer.  It shows when you leave fullscreen.": ["Dein Problembericht #{n} hat eine Antwort vom Entwickler.  Sie wird angezeigt, wenn du den Vollbildmodus verlässt.", "Dein Problembericht #{n} hat eine Antwort vom Entwickler.  Sie wird angezeigt, wenn du den Vollbildmodus verlässt."],
   "Your problem report #{n} has been closed.  It shows when you leave fullscreen.": ["Dein Problembericht #{n} wurde geschlossen.  Das wird angezeigt, wenn du den Vollbildmodus verlässt.", "Dein Problembericht #{n} wurde geschlossen.  Das wird angezeigt, wenn du den Vollbildmodus verlässt."],
   "Your provider allows one connection at a time on this login, and it seems to be in use (error {x}): another TV or app, a recording, or a stream that hasn't closed yet.  Stop the other one, or wait a few seconds, then press OK.": "Dein Anbieter erlaubt mit diesem Login nur eine Verbindung gleichzeitig, und sie scheint gerade belegt zu sein (Fehler {x}): ein anderer TV oder eine andere App, eine Aufnahme oder ein Stream, der noch nicht beendet wurde.  Beende den anderen oder warte ein paar Sekunden und drücke dann OK.",
+  "Stopped here: {x} is using this login now, and it allows one connection.": "Hier gestoppt: {x} nutzt jetzt diesen Zugang, der nur eine Verbindung erlaubt.",
+  "another device": "ein anderes Gerät",
   "Your settings couldn't be saved first (HTTP {x}), so nothing was changed.": "Deine Einstellungen konnten vorher nicht gespeichert werden (HTTP {x}), deshalb wurde nichts geändert.",
   "Your suffixes": "Deine Suffixe",
   "Your suffixes, comma separated": "Deine Suffixe, durch Komma getrennt",

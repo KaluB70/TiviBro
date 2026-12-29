@@ -19,6 +19,10 @@ import app.tivibro.phone.data.BackupStore
 import app.tivibro.phone.local.Local
 import app.tivibro.phone.local.LocalEngine
 import app.tivibro.phone.local.LocalHelper
+import app.tivibro.phone.local.ConnLink
+import app.tivibro.phone.local.ConnUse
+import app.tivibro.phone.local.Login
+import app.tivibro.phone.local.OneConnection
 import app.tivibro.phone.proto.http
 import app.tivibro.phone.data.BackupTools
 import app.tivibro.phone.data.EditorCopies
@@ -74,6 +78,11 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -308,7 +317,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** A programme played on this phone (a reminder's button), once TiviBro runs here.  [then] gets the device's id. */
     fun playHere(a: android.app.Activity, k: String, start: Long, then: (String) -> Unit) = watchHere(a) { id, _ ->
         then(id)
-        tv(id)?.let { t -> presses.trySend { TvClient(t, 15_000).playShow(k, start) } }
+        tv(id)?.let { t -> start(id, k) { TvClient(t, 15_000).playShow(k, start) } }
     }
     /** Started since the app was opened: from then on it runs while the app is on screen. */
     @Volatile var localOn = false; private set
@@ -676,12 +685,98 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         val tv = tv(id) ?: return
         presses.trySend { TvClient(tv, 5000).block() }
     }
+    /* ---------- a login that allows one stream, used on this phone and a TV (local/OneConnection.kt) ---------- */
+
+    /** Asked before [names] stop playing, as someone may be watching there. */
+    class ConnAsk(val names: String, internal val answer: CompletableDeferred<Boolean>)
+    private val _connAsk = MutableStateFlow<ConnAsk?>(null)
+    val connAsk: StateFlow<ConnAsk?> = _connAsk.asStateFlow()
+    fun answerConn(q: ConnAsk, yes: Boolean) { q.answer.complete(yes); _connAsk.update { if (it === q) null else it } }
+    private suspend fun askConn(names: String): Boolean {
+        val q = ConnAsk(names, CompletableDeferred())
+        _connAsk.value?.answer?.complete(false)
+        _connAsk.value = q
+        try { return q.answer.await() } finally { _connAsk.update { if (it === q) null else it } }
+    }
+
+    private fun conn(tv: Tv, args: JSONObject, ms: Int): JSONObject? = runCatching {
+        // A TV's TiviBro is never opened for this; this phone's own runs whenever it is asked.
+        val r = TvClient(tv, ms).ask("conn", args, seal = true, noOpen = !tv.local)
+        r.optJSONObject("data").takeIf { !r.optBoolean("closed") && !r.optBoolean("pending") }
+    }.getOrNull()
+    private fun use(tv: Tv, k: String = ""): ConnUse? = conn(tv, JSONObject().put("k", k), 2000)?.let { ConnUse.from(it) }
+    private fun here(): Tv? = _tvs.value.firstOrNull { it.tv.local }?.tv
+    private val oneConn = OneConnection(object : ConnLink {
+        override fun others(id: String) = _tvs.value.filter {
+            it.tv.id != id && if (it.tv.local) Local.engine?.play?.value?.on == true else it.power == Power.ON || it.power == Power.CHECKING
+        }.map { it.tv.id }
+        override suspend fun look(id: String, k: String): ConnUse? = withContext(Dispatchers.IO) { tv(id)?.let { use(it, k) } }
+        override suspend fun stop(id: String, key: String, by: String): Boolean = withContext(Dispatchers.IO) {
+            val who = tv(by)?.let { if (it.local) phoneName else it.name }.orEmpty()
+            tv(id)?.let { conn(it, JSONObject().put("op", "stop").put("key", key).put("by", who), 9000) }?.optInt("stopped") == 1
+        }
+    })
+    @Volatile private var agreedAt = 0L
+    /** Before device [id] plays channel [k] ("" for a movie), or something with the login [with]: another device using a
+     *  login that allows one stream lets go first.  A TV only after a yes; false for a no.  What can't be asked never
+     *  keeps anything from playing. */
+    private suspend fun claim(id: String, k: String, with: Login? = null): Boolean {
+        val c = oneConn.claim(id, k, with) { l ->
+            val tvs = l.mapNotNull { tv(it) }.filter { !it.local }
+            (tvs.isEmpty() || System.currentTimeMillis() - agreedAt < 30_000 || askConn(tvs.joinToString(", ") { it.name })).also { if (it && tvs.isNotEmpty()) agreedAt = System.currentTimeMillis() }
+        }
+        c.recording.firstOrNull()?.let { d -> tv(d)?.let { say(tr("{x} is recording with this login, which allows one connection, so this may not play.", "x" to it.name)) } }
+        return c.go
+    }
+    private var starting: Job? = null
+    /** A play command, sent once the connection is free.  One asked for meanwhile takes its place. */
+    private fun start(id: String, k: String, send: suspend () -> Unit) {
+        starting?.cancel()
+        starting = viewModelScope.launch { if (claim(id, k)) presses.trySend(send) }
+    }
+    private fun yielded(to: Tv) = say(tr("Stopped on this phone: {x} plays with the same login, which allows one connection.", "x" to to.name))
+    init {
+        Local.engine?.let { e ->
+            // This phone's player about to open a stream, also by itself when the app is opened again.
+            e.beforeOpen { mine, go ->
+                viewModelScope.launch(Dispatchers.IO) {
+                    var yes = true
+                    try {
+                        val me = here(); val now = me?.let { use(it) }
+                        if (me != null && now != null && now.key.isNotEmpty()) {
+                            // A TV started after what plays here keeps its stream: opening the app isn't asking for it back.
+                            val newer = if (mine) null else _tvs.value.filter { !it.tv.local && it.power == Power.ON }.map { it.tv }.firstOrNull { t -> use(t)?.let { OneConnection.lost(now, it) } == true }
+                            if (newer != null) { yes = false; yielded(newer) } else yes = claim(me.id, "", Login(now.key, now.max))
+                        }
+                    } finally { go(yes) }
+                }
+            }
+            // While this phone plays: a TV started with its own remote gets the stream.
+            viewModelScope.launch(Dispatchers.IO) {
+                e.play.map { it.on }.distinctUntilChanged().collectLatest { on ->
+                    if (on) coroutineScope { _tvs.value.filter { !it.tv.local && it.power != Power.UNPAIRED }.forEach { u -> launch { follow(e, u.tv.id) } } }
+                }
+            }
+        }
+    }
+    private suspend fun follow(e: LocalEngine, id: String) {
+        while (true) {
+            delay(2000)
+            val t = tv(id) ?: return
+            val theirs = use(t)
+            if (theirs == null) { delay(3000); continue }          // off, closed, or a TiviBro that doesn't know the question
+            if (!theirs.on) continue
+            val mine = here()?.let { use(it) } ?: continue
+            if (OneConnection.lost(mine, theirs)) { withContext(Dispatchers.Main) { e.stopPlay() }; yielded(t); return }
+        }
+    }
+
     fun key(id: String, k: String) = press(id) { key(k) }
     fun action(id: String, a: String) = press(id) { action(a) }
     fun text(id: String, t: String) = press(id) { text(t) }
     fun playOnTv(id: String, k: String, name: String) {
         val tv = tv(id) ?: return
-        presses.trySend { TvClient(tv, 5000).play(k); if (!tv.local) say(tr("Playing {x} on {y}", "x" to name, "y" to tv.name)) }
+        start(id, k) { TvClient(tv, 5000).play(k); if (!tv.local) say(tr("Playing {x} on {y}", "x" to name, "y" to tv.name)) }
     }
     /** Turn the TV off.  Turning it on again is Turn on (Wake-on-LAN or Bluetooth), as before. */
     fun turnOff(id: String) {
@@ -835,7 +930,12 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Watch a programme from its start on the TV (catch-up). */
-    suspend fun catchup(id: String, k: String, start: Long) { ask(id, "catchup", JSONObject().put("k", k).put("s", start), tries = 1) }
+    /** False when it wasn't played, to leave another device its connection ([claim]). */
+    suspend fun catchup(id: String, k: String, start: Long): Boolean {
+        if (!claim(id, k)) return false
+        ask(id, "catchup", JSONObject().put("k", k).put("s", start), tries = 1)
+        return true
+    }
 
     suspend fun remind(id: String, k: String, start: Long, on: Boolean): Boolean =
         ask(id, "remind", JSONObject().put("k", k).put("s", start).put("on", on), tries = 1).optBoolean("on")
@@ -933,6 +1033,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun vodPlay(id: String, kind: String, itemId: String, ep: String?, fromStart: Boolean) = viewModelScope.launch {
         val tv = tv(id) ?: return@launch
         try {
+            if (kind != "media" && !claim(id, "")) return@launch
             val r = ask(id, "vodplay", JSONObject().put("kind", kind).put("id", itemId).put("ep", ep ?: JSONObject.NULL).put("fromStart", fromStart), tries = 1)
             say(tr("Playing {x} on {y}", "x" to r.optString("title", tr("it")), "y" to tv.name))
         } catch (e: TbException) { say(e.message ?: tr("The TV said no")) }

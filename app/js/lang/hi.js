@@ -5463,6 +5463,8 @@ I18n.add('hi', {
   "Your problem report #{n} has a reply from the developer.  It shows when you leave fullscreen.": ["आपकी समस्या रिपोर्ट #{n} पर डेवलपर का जवाब आया है।  फ़ुलस्क्रीन से बाहर आने पर यह दिखेगा।", "आपकी समस्या रिपोर्ट #{n} पर डेवलपर का जवाब आया है।  फ़ुलस्क्रीन से बाहर आने पर यह दिखेगा।"],
   "Your problem report #{n} has been closed.  It shows when you leave fullscreen.": ["आपकी समस्या रिपोर्ट #{n} बंद कर दी गई है।  फ़ुलस्क्रीन से बाहर आने पर यह दिखेगा।", "आपकी समस्या रिपोर्ट #{n} बंद कर दी गई है।  फ़ुलस्क्रीन से बाहर आने पर यह दिखेगा।"],
   "Your provider allows one connection at a time on this login, and it seems to be in use (error {x}): another TV or app, a recording, or a stream that hasn't closed yet.  Stop the other one, or wait a few seconds, then press OK.": "आपका प्रोवाइडर इस लॉगिन पर एक समय में एक ही कनेक्शन देता है, और लगता है वह इस्तेमाल में है (एरर {x}): कोई दूसरा TV या ऐप, कोई रिकॉर्डिंग, या कोई स्ट्रीम जो अभी बंद नहीं हुई।  दूसरे को बंद करें, या कुछ सेकंड रुकें, फिर OK दबाएं।",
+  "Stopped here: {x} is using this login now, and it allows one connection.": "यहाँ रोका गया: {x} अब इस लॉगिन का उपयोग कर रहा है, और यह एक ही कनेक्शन की अनुमति देता है।",
+  "another device": "कोई दूसरा डिवाइस",
   "Your settings couldn't be saved first (HTTP {x}), so nothing was changed.": "आपकी सेटिंग पहले सेव नहीं हो सकीं (HTTP {x}), इसलिए कुछ नहीं बदला गया।",
   "Your suffixes": "आपके सफ़िक्स",
   "Your suffixes, comma separated": "आपके सफ़िक्स, कॉमा से अलग करके",

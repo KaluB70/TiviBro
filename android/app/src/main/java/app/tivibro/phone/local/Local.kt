@@ -54,6 +54,8 @@ interface LocalEngine {
     fun crop(on: Boolean)
     fun cropped(c: android.content.Context): Boolean
     fun keepCropped(c: android.content.Context, on: Boolean)
+    /** [f] is asked before a stream opens, and answers with whether it may.  `mine`: the person just pressed Play for it. */
+    fun beforeOpen(f: (mine: Boolean, go: (Boolean) -> Unit) -> Unit)
     /** The answer to [LocalPlay.askData]; [always]: not asked again. */
     fun answerData(yes: Boolean, always: Boolean)
     fun dataAlways(c: android.content.Context): Boolean

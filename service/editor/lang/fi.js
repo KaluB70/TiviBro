@@ -2592,6 +2592,11 @@ I18n.add('fi', {
   "TiviBro didn't answer.  Try again.": "TiviBro ei vastannut.  Yritä uudelleen.",
   "TiviBro is busy, for example loading a big playlist.  Try again when it's done.": "TiviBro on varattu, esimerkiksi lataa suurta soittolistaa.  Yritä uudelleen, kun se on valmis.",
   "Watching TV can use several gigabytes an hour.": "Television katselu voi kuluttaa useita gigatavuja tunnissa.",
+  "{x} is recording with this login, which allows one connection, so this may not play.": "{x} tallentaa tällä tunnuksella, joka sallii yhden yhteyden, joten toisto ei ehkä onnistu.",
+  "Stopped on this phone: {x} plays with the same login, which allows one connection.": "Pysäytetty tästä puhelimesta: {x} toistaa samalla tunnuksella, joka sallii yhden yhteyden.",
+  "Stop {x}?": "Pysäytetäänkö {x}?",
+  "{x} is playing with this login, and your provider allows one connection at a time.  It has to stop there before this can play.": "{x} toistaa tällä tunnuksella, ja palveluntarjoajasi sallii yhden yhteyden kerrallaan.  Toiston on loputtava siellä, ennen kuin tämä voi alkaa.",
+  "Stop and play": "Pysäytä ja toista",
   "Your TVs stay.  The playlists on this phone are kept for the next time you watch here.": "Televisiosi säilyvät.  Tämän puhelimen soittolistat säilyvät seuraavaa katselukertaa varten.",
   "{x} has no playlist yet.  Pick how to set it up.": "Laitteessa {x} ei ole vielä soittolistaa.  Valitse, miten otat sen käyttöön."
 });
