@@ -292,7 +292,7 @@ function sportsGuide(kind) {
 /* ---------- server ---------- */
 function send(res, code, body, type) { res.writeHead(code, { 'Content-Type': type || 'application/json', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' }); res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body)); }
 // MOCK_ONE_REQUEST=1: an account allowed one connection at a time.  A stream request while another
-// is still open gets 503 (that request only; the open one carries on), like a strict provider.
+// is still open gets 503, or MOCK_ONE_CODE (that request only; the open one carries on), like a strict provider.
 const ONE_REQUEST = !!process.env.MOCK_ONE_REQUEST;
 let streaming = 0;
 const movies = { now: 0, most: 0, opened: 0 };
@@ -300,7 +300,7 @@ function stream(res, req, file, type) {
   const f = path.join(MEDIA, file);
   if (!fs.existsSync(f)) return send(res, 404, 'no demo media (run scripts/demo/make-media.sh)', 'text/plain');
   if (ONE_REQUEST) {
-    if (streaming) return send(res, 503, 'one connection at a time', 'text/plain');
+    if (streaming) { console.log('refused, one connection at a time'); return send(res, +process.env.MOCK_ONE_CODE || 503, 'one connection at a time', 'text/plain'); }
     streaming++;
     res.on('close', () => { streaming--; });
   }
@@ -335,7 +335,7 @@ const server = http.createServer((req, res) => {
   const u = url.parse(req.url, true), p = u.pathname, q = u.query;
   if (p === '/player_api.php') {
     const a = q.action || '';
-    if (!a) return send(res, 200, { user_info: { username: q.username, auth: 1, status: 'Active', exp_date: String(Math.floor(Date.now() / 1000) + 300 * 86400), max_connections: '2', active_cons: '0', allowed_output_formats: ['ts', 'm3u8'] },
+    if (!a) return send(res, 200, { user_info: { username: q.username, auth: 1, status: 'Active', exp_date: String(Math.floor(Date.now() / 1000) + 300 * 86400), max_connections: ONE_REQUEST ? '1' : '2', active_cons: String(streaming), allowed_output_formats: ['ts', 'm3u8'] },
       server_info: { url: '127.0.0.1', port: String(PORT), server_protocol: 'http', timezone: process.env.MOCK_EVENTS ? 'America/New_York' : 'UTC', timestamp_now: Math.floor(Date.now() / 1000) } });
     if (a === 'get_live_categories') return send(res, 200, cats);
     if (a === 'get_live_streams') return send(res, 200, streams.map(({ clip, base, ci, ...s }) => s));

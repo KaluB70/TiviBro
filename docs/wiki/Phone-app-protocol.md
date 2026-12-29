@@ -99,6 +99,7 @@ All signed like the calls above.  TiviBro carries out each command once; if Tivi
 | `vodplay` | `kind`, `id`, `ep` (an episode id, for a show), `fromStart` | `{ title }`.  Plays it on the TV (from where it stopped unless `fromStart`). |
 | `input` | `id` (from the state's `inputs`), `value`, `submit` | `{ ok }`.  Types into a text box on the TV's screen; `submit` saves a rename box. |
 | `dialog` (sealed) | `id` (from the state's `dialog`), and `pin` (four digits) or `at` (the row picked); neither: Back | `{ ok }`, false when that question is gone.  Only for TiviBro running on the phone itself, whose own page is hidden. |
+| `conn` (sealed) | `k` (a channel about to play, if any); or `op`: `stop`, with `key` and `by` (who takes over) | Which provider login this device plays with, for logins that allow one stream: `{ on, key, max (streams allowed, 0 unknown), age (ms since it started), rec: [keys it records with], wants: [{ key, max }] }`.  `stop` ends what plays with that key and answers once the provider has let the stream go: `{ stopped, free }`.  The key holds the username and a hash of the password. |
 | `playlist` | `link` (the provider's full link), `name`, `use` (switch to it) | `{ msg }`.  Adds the playlist like the web editor's Add a playlist. |
 | `backup` | | `{ backup }`: everything (settings, every playlist with its login, edits, restore points), the same as the web editor's backup before it is sealed with a passphrase. |
 | `restore` | `backup` | `{ playlists }`.  TiviBro restarts with it. |
@@ -111,7 +112,7 @@ When TiviBro runs on the phone itself (Watch on this phone), `state.dialog` is w
 
 ### Sealed requests
 
-`playlist`, `share`, `input`, `dialog`, `backup`, `restore`, `settings` and `logs` are refused unless sealed, since they carry logins or private details.  A sealed request's body is `{ "sealed": { iv, data, tag } }`: the question, AES-256-GCM encrypted under `HMAC-SHA256(key, "tivibro-seal-v1")` with additional data `tivibro-seal-req-v1\n<phone id>\n<nonce>` (the request's own nonce, so a sealed body can't be moved to another request).  The answer to a sealed request is sealed the same way with `tivibro-seal-res-v1\n<phone id>\n<nonce>`; errors from before the TV could open the request come back plain.  The signature covers the sealed body as sent.
+`playlist`, `share`, `input`, `dialog`, `conn`, `backup`, `restore`, `settings` and `logs` are refused unless sealed, since they carry logins or private details.  A sealed request's body is `{ "sealed": { iv, data, tag } }`: the question, AES-256-GCM encrypted under `HMAC-SHA256(key, "tivibro-seal-v1")` with additional data `tivibro-seal-req-v1\n<phone id>\n<nonce>` (the request's own nonce, so a sealed body can't be moved to another request).  The answer to a sealed request is sealed the same way with `tivibro-seal-res-v1\n<phone id>\n<nonce>`; errors from before the TV could open the request come back plain.  The signature covers the sealed body as sent.
 
 ## Waking the TV
 

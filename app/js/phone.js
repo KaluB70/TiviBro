@@ -82,6 +82,8 @@ var Phone = (function () {
   /* Does what the phone app asked (a key, typing, a setting, a backup and the rest), waiting until TiviBro is ready
      unless it's one of the EARLY asks.  The phone's activity keeps the screensaver away. */
   function run(c, tries) {
+    // The phone looking which login plays here (oneconn.js) is nobody using this TV: its screensaver may come.
+    if (c.type === 'ask' && c.what === 'conn' && ready()) return answer(c);
     // Anything from the phone (typing into a box, the touchpad, a question) is someone using TiviBro: the TV's
     // screensaver waits, as for a button press (discussion #36: it came up over the set-up screen while typing).
     if (typeof Awake !== 'undefined' && Awake.touch) Awake.touch();
@@ -139,7 +141,7 @@ var Phone = (function () {
 
   /* ---------- questions from the phone (POST /v1/ask) ---------- */
   function answer(c) {
-    fromPhone((c.from || 'a phone') + ': ' + c.what);
+    if (c.what !== 'conn') fromPhone((c.from || 'a phone') + ': ' + c.what);
     Promise.resolve().then(function () {
       var fn = ASK[c.what];
       if (!fn) throw new Error('This TiviBro can\'t answer "' + c.what + '".  Update TiviBro on the TV.');
@@ -749,6 +751,8 @@ var Phone = (function () {
     },
     // The answer to the question on screen (state.dialog, on a phone): its PIN, the row picked, or Back.
     dialog: function (a) { return { ok: UI.answer(+a.id, a) }; },
+    // Which login plays here, or let it go for another device (oneconn.js).
+    conn: function (a) { return OneConn.ask(a || {}); },
     // A subtitle file sent from the phone (its text, decoded there): a track on what plays now, switched on.
     subfile: function (a, c) {
       var text = String(a.text || ''), name = String(a.name || 'Subtitles.srt').slice(0, 200);

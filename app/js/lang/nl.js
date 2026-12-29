@@ -5472,6 +5472,8 @@ I18n.add('nl', {
   "Your problem report #{n} has a reply from the developer.  It shows when you leave fullscreen.": ["Je probleemmelding #{n} heeft een antwoord van de ontwikkelaar.  Je ziet het zodra je volledig scherm verlaat.", "Je probleemmelding #{n} heeft een antwoord van de ontwikkelaar.  Je ziet het zodra je volledig scherm verlaat."],
   "Your problem report #{n} has been closed.  It shows when you leave fullscreen.": ["Je probleemmelding #{n} is gesloten.  Je ziet dit zodra je volledig scherm verlaat.", "Je probleemmelding #{n} is gesloten.  Je ziet dit zodra je volledig scherm verlaat."],
   "Your provider allows one connection at a time on this login, and it seems to be in use (error {x}): another TV or app, a recording, or a stream that hasn't closed yet.  Stop the other one, or wait a few seconds, then press OK.": "Je provider staat op deze login één verbinding tegelijk toe, en die lijkt in gebruik te zijn (fout {x}): een andere tv of app, een opname, of een stream die nog niet is gesloten.  Stop de andere of wacht een paar seconden en druk dan op OK.",
+  "Stopped here: {x} is using this login now, and it allows one connection.": "Hier gestopt: {x} gebruikt deze login nu, en die staat één verbinding toe.",
+  "another device": "een ander apparaat",
   "Your settings couldn't be saved first (HTTP {x}), so nothing was changed.": "Je instellingen konden eerst niet worden opgeslagen (HTTP {x}), dus er is niets gewijzigd.",
   "Your suffixes": "Jouw achtervoegsels",
   "Your suffixes, comma separated": "Jouw achtervoegsels, gescheiden door komma's",

@@ -147,7 +147,7 @@ object PhoneEngine {
 
     // Nothing plays behind other apps: the page hidden, the helper no longer held, and both ended after a while.
     private fun letGo(app: Context) {
-        away = false
+        away = false; cleared = false
         main.removeCallbacks(look)
         web?.onPause()
         if (bound) { try { app.unbindService(link) } catch (e: Exception) {}; bound = false }
@@ -190,7 +190,7 @@ object PhoneEngine {
     fun go(on: Boolean) {
         asked = on; main.removeCallbacks(forget); main.postDelayed(forget, 3000); tell()
         // Play on the notification of a channel paused before the app was left: the page wakes, and goes on by itself.
-        if (activity == null && !away && web != null) { if (on) wake(); return }
+        if (activity == null && !away && web != null) { if (on) { wanted = true; wake() }; return }
         web?.evaluateJavascript("window.Views&&Views.phonePlay($on)", null)
         look(50)
     }
@@ -237,12 +237,37 @@ object PhoneEngine {
     } catch (e: Exception) { false }
     private fun mustAsk(c: Context) = !dataOk && !dataAlways(c) && onMobile(c)
 
+    /** Asked before a stream opens, for a login that allows one (AppModel): `mine` when the person just pressed Play for
+     *  it; its answer, always given, says whether it may. */
+    @Volatile var beforeOpen: ((mine: Boolean, go: (Boolean) -> Unit) -> Unit)? = null
+    private var cleared = false               // asked since something started, or since the app was left
+    private var clearing = false              // waiting for that answer
+    private var wanted = false                // Play on the notification
+    private fun clear(ask: (Boolean, (Boolean) -> Unit) -> Unit) {
+        clearing = true
+        val mine = wanted; wanted = false
+        ask(mine) { yes -> main.post {
+            if (!clearing) return@post
+            clearing = false
+            val h = held; held = null
+            if (!yes) stopPlay()
+            else {
+                cleared = true
+                if (h != null) { box?.open(h.first, h.second); keepAwake(awake) }
+                else web?.evaluateJavascript("window.Player&&Player.retryNow()", null)          // the page gave up waiting
+            }
+            tell()
+        } }
+    }
+
     // A video about to open: held back until the person says yes to mobile data ([answerData]).
     private fun open(url: String, opts: String) {
         val b = box ?: return
         val app = web?.context ?: return
         if (mustAsk(app)) { b.stop(); held = url to opts; asking = true; tell(); return }
         asking = false; held = null
+        val ask = beforeOpen
+        if (ask != null && !cleared) { b.stop(); held = url to opts; tell(); if (!clearing) clear(ask); return }
         b.open(url, opts); keepAwake(awake)
     }
     /** The person's answer to mobile data: yes (from now on when [always]), or no, which stops what was to play. */
@@ -253,7 +278,7 @@ object PhoneEngine {
         if (!yes) { stopPlay(); tell(); return }
         dataOk = true
         if (always) setDataAlways(app, true)
-        if (h != null) { b?.open(h.first, h.second); keepAwake(awake) }
+        if (h != null) open(h.first, h.second)
         else if (_play.value.open) b?.play()
         else web?.evaluateJavascript("window.Player&&Player.retryNow()", null)          // the page gave up waiting
         tell()
@@ -339,7 +364,7 @@ object PhoneEngine {
         box?.stop(); box?.tilesStop(); box = null
         (stage?.parent as? ViewGroup)?.removeView(stage); stage = null
         web?.let { w -> (w.parent as? ViewGroup)?.let { h -> h.removeView(w); (h.parent as? ViewGroup)?.removeView(h) }; w.destroy() }
-        web = null; error = ""; about = JSONObject(); asking = false; held = null; _time.value = null; _captions.value = ""; _play.value = PhonePlay()
+        web = null; error = ""; about = JSONObject(); asking = false; held = null; clearing = false; cleared = false; _time.value = null; _captions.value = ""; _play.value = PhonePlay()
     }
 
     /** The picture put into [into], from wherever it was. */
@@ -360,6 +385,7 @@ object PhoneEngine {
         val s = try { JSONObject(box?.snapshot ?: "{}") } catch (e: Exception) { JSONObject() }
         val state = s.optString("state")
         val open = state.isNotEmpty() && state != "idle"; val playing = s.optBoolean("playing"); val on = about.optBoolean("on")
+        if (!on && !open && held == null) cleared = false
         val paused = asked?.not() ?: (about.optInt("paused") == 1)
         // Loading: chosen and not paused, but nothing moves yet (also between two tries, and while the page fills up its buffer).
         val now = PhonePlay(open = open, playing = playing, buffering = !playing && !paused && (state == "buffering" || on && !open || open && !s.optBoolean("want", true)), error = error, paused = paused,
@@ -426,7 +452,7 @@ object PhoneEngine {
         @JavascriptInterface fun boxSeek(sec: Double) = ui { it.seek(sec) }
         @JavascriptInterface fun boxRate(r: Double) = ui { it.rate(r.toFloat()) }
         @JavascriptInterface fun boxVolume(v: Double) = ui { it.volume(v.toFloat()) }
-        @JavascriptInterface fun boxStop() = ui { it.stop(); PhoneEngine.keepAwake(awake) }
+        @JavascriptInterface fun boxStop() = ui { if (clearing) held = null; it.stop(); PhoneEngine.keepAwake(awake) }
         @JavascriptInterface fun boxAudio(id: String) = ui { it.audio(id) }
         @JavascriptInterface fun boxText(id: String) = ui { it.text(id) }
         @JavascriptInterface fun boxSound(on: Boolean) = ui { it.sound(on) }
