@@ -7,7 +7,7 @@ set -uo pipefail
 APK=$1; OUT=$2; PKG=${PKG:-app.tivibro.phone.debug}; ACT=$PKG/app.tivibro.phone.MainActivity
 mkdir -p "$OUT"
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; echo "shot $1"; }
-fail() { echo "FAIL $1"; shot fail; adb logcat -d > "$OUT/logcat.txt"; grep -E "TiviBro|chromium|AndroidRuntime|nodejs" "$OUT/logcat.txt" | tail -80; exit 1; }
+fail() { echo "FAIL $1"; shot fail; adb shell dumpsys window displays | grep -iE "mCurrentRotation|mLastOrientation|mUserRotation|mProposedRotation|mCurrentAppOrientation|mSensorRotation" | head; adb logcat -d > "$OUT/logcat.txt"; grep -E "TiviBro|chromium|AndroidRuntime|nodejs" "$OUT/logcat.txt" | tail -80; exit 1; }
 # The centre of the first element with this text or description, or nothing.
 find_text() {
   # A dump that fails (Android waits for the screen to be still) must not leave the last one to be read again.
@@ -128,16 +128,18 @@ picture 0.05 0.12 0.95 0.30 || fail "no picture after full screen"
 shot 8-back
 # Turned by hand: sideways is full screen, upright the app again; left by Back while held sideways, it stays upright.
 wide() { adb exec-out screencap -p > /tmp/w.png; python3 -c "from PIL import Image;import sys;w,h=Image.open('/tmp/w.png').size;sys.exit(0 if w>h else 1)"; }
+# A slow emulator can take longer than usual to turn: up to 20 seconds for it.
+sideways() { for i in 1 2 3 4 5 6 7 8; do wide && return 0; sleep 2; done; return 1; }
 hold() { adb emu sensor set acceleration "$1" >/dev/null; sleep 6; }
 adb shell settings put system accelerometer_rotation 1
 hold 0:9.81:0; wide && fail "upright, but the screen is sideways"
-hold 9.81:0:0; wide || fail "turned sideways, the screen did not turn"
+hold 9.81:0:0; sideways || fail "turned sideways, the screen did not turn"
 picture 0.2 0.2 0.8 0.8 || fail "no full screen after turning the phone"; shot 8-turned
 hold 0:9.81:0; wide && fail "turned upright, the full screen stays"
 picture 0.05 0.12 0.95 0.30 || fail "no picture after turning the phone upright"
-hold 9.81:0:0; wide || fail "the second turn did nothing"
+hold 9.81:0:0; sideways || fail "the second turn did nothing"
 adb shell input keyevent KEYCODE_BACK; sleep 5; wide && fail "Back while held sideways did not leave the full screen"
-hold 0:9.81:0; sleep 2; hold 9.81:0:0; wide || fail "after Back the phone no longer turns"
+hold 0:9.81:0; sleep 2; hold 9.81:0:0; sideways || fail "after Back the phone no longer turns"
 # Slides: brightness on the left, volume on the right.
 light() { adb shell dumpsys window windows | grep -oE "(sbrt|screenBrightness)=[0-9.]+" | head -1; }
 vol() { adb shell cmd media_session volume --stream 3 --get | grep -oE "volume is [0-9]+" | grep -oE "[0-9]+"; }
