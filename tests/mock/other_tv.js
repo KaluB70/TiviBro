@@ -7,8 +7,8 @@ const fs = require('fs'), http = require('http');
 const H = 'http://127.0.0.1:47811', P = process.env.PROVIDER, FLAG = process.env.FLAG;
 const post = (u, b) => fetch(H + u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-// The app's own key (oneconn.js keyOf, util.js hash).
-const hash = (s) => { let h = 0x811c9dc5; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36); };
+// The app's own key (oneconn.js keyOf, util.js hash: plain multiplication, which rounds, so not Math.imul).
+const hash = (s) => { let h = 0x811c9dc5; for (const c of s) { h ^= c.charCodeAt(0); h = (h * 0x01000193) >>> 0; } return h.toString(36); };
 const KEY = 'x|demo|' + hash('demo');
 const since = () => { try { return fs.statSync(FLAG).mtimeMs; } catch (e) { return 0; } };
 let req = null, flowing = false;
