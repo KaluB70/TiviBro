@@ -269,7 +269,7 @@ private fun Player(model: AppModel, e: LocalEngine, play: LocalPlay, full: Boole
         val back = x < 0.5f
         // A double tap skips once, and each tap after it on the same side once more.
         val going = skipped != 0 && (skipped < 0) == back
-        if (canSkip(back) && (times == 2 || going)) skipBy(back, if (going) times else 1) else if (times == 1) toggle()
+        if (canSkip(back) && (times == 2 || going)) { buttons = false; skipBy(back, if (going) times else 1) } else if (times == 1) toggle()
     }
     val slide by rememberUpdatedState { left: Boolean, by: Float ->
         if (!locked && open.isEmpty()) {
