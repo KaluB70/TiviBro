@@ -3015,6 +3015,8 @@ I18n.add('es', {
   "Turn the screen off instead": "Apagar la pantalla en su lugar",
   "With nothing playing, the screen goes off as the TV's own Screen off does, rather than show a look.  Any button turns it back on.  Over a paused video the looks below still show.": "Sin nada reproduciéndose, la pantalla se apaga como con el Apagar pantalla de la TV, en vez de mostrar un estilo.  Cualquier botón la vuelve a encender.  Sobre un vídeo en pausa se siguen mostrando los estilos de abajo.",
   "Cricket": "Críquet",
+  "Darts": "Dardos",
+  "Your guide has no darts for the next week.  Blue picks the leagues.": "Tu guía no tiene dardos para la próxima semana.  El azul elige las ligas.",
   "Every session": "Todas las sesiones",
   "Formula 1": "Fórmula 1",
   "Formula 1 sessions": "Sesiones de Fórmula 1",

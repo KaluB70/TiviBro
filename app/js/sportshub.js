@@ -1,7 +1,7 @@
 /* The Sports screen, in the side menu: today's games from ESPN (sports.js) as cards with the two teams' logos,
    records, the score and clock or the start, and which of your channels has it.  Rows: My teams (the games of
    the teams you follow, this week), Live now (every league), then a row per league (today's games, or
-   tomorrow's when it has none today). Alpine skiing shows the FIS calendar and guide broadcasts, not scores.
+   tomorrow's when it has none today). Alpine skiing shows the FIS calendar and guide broadcasts, darts the guide's broadcasts: no scores.
 
    OK (or Red, or Info) opens the game's page.  Hold OK asks: remind me (a game not started yet), or watch it on
    one of your channels that has it.  Green follows one of
@@ -27,7 +27,7 @@ var SportsHub = (function () {
   function signature(rs) {
     return rs.map(function (r) { return r.id + ':' + r.items.map(function (g) {
       var cs = Sports.channels(g), rec = (recOf(g, cs) || {}).status || '';
-      if (g.alpine) return [g.id, g.state, g.s, g.tbd, g.name, g.alpine.discipline, g.alpine.gender, cs.length, cs[0] && cs[0].c.k, rec].join(';');
+      if (g.airing) return [g.id, g.state, g.s, g.tbd, g.name, g.alpine && g.alpine.discipline, g.alpine && g.alpine.gender, cs.length, cs[0] && cs[0].c.k, rec].join(';');
       return g.id + g.state + g.detail + (g.sit ? g.sit.text + g.sit.yl : '') + (typeof Arena !== 'undefined' && Arena.kind(g) ? 'a' + ((Arena._shots(g) || []).length) : '') +
         (Sports.hidden(g) ? 'H' : '') + g.teams.map(function (t) { return t.score; }).join('-') + '#' + cs.length + rec;
     }).join(','); }).join('|');
@@ -69,7 +69,7 @@ var SportsHub = (function () {
     return U.dateShort(g.s) + '  ·  ' + Sports.when(g);
   }
   function status(g) {
-    if (g.alpine && g.state === 'in') return T('On now');
+    if (g.airing && g.state === 'in') return T('On now');
     if (g.state !== 'pre' && Sports.hidden(g)) return g.state === 'in' ? T('On now, score hidden') : T('Played, score hidden');
     if (g.state === 'in') return g.detail.replace(/\s+-\s+/, ' ');
     // Cricket says how it ended ("New Zealand won by 6 wickets", "Match drawn").
@@ -85,10 +85,11 @@ var SportsHub = (function () {
     baseball: '<circle cx="16" cy="16" r="13.5" fill="#fbf8f0" stroke="#c9c2b2" stroke-width="1"/><path d="M8.2 5.2C12.6 10 12.6 22 8.2 26.8M23.8 5.2C19.4 10 19.4 22 23.8 26.8" fill="none" stroke="#d8352a" stroke-width="1.2"/><path d="M8.2 5.2C12.6 10 12.6 22 8.2 26.8M23.8 5.2C19.4 10 19.4 22 23.8 26.8" fill="none" stroke="#d8352a" stroke-width="3.4" stroke-dasharray=".8 2.1"/><ellipse cx="11" cy="9" rx="4" ry="2" transform="rotate(-35 11 9)" fill="#fff" opacity=".7"/>',
     soccer: '<circle cx="16" cy="16" r="13.5" fill="#fff" stroke="#2a2f38" stroke-width="1.1"/><path d="M16 11.3l4.5 3.2-1.7 5.3h-5.6l-1.7-5.3z" fill="#1d222b"/><path d="M16 11.3V6.4M20.5 14.5l4.6-1.6M18.8 19.8l2.9 4M13.2 19.8l-2.9 4M11.5 14.5l-4.6-1.6" stroke="#2a2f38" stroke-width="1"/><path d="M12.6 3.4L16 5.9l3.4-2.5A13.5 13.5 0 0 0 12.6 3.4zM26.7 10.4l-1.2 4 2.5 3.3a13.5 13.5 0 0 0-1.3-7.3zM24.6 26.4l-1.2-4.1-4.1-.2-1.2 7.1a13.5 13.5 0 0 0 6.5-2.8zM7.4 26.4a13.5 13.5 0 0 0 6.5 2.8l-1.2-7.1-4.1.2zM5.3 10.4A13.5 13.5 0 0 0 4 17.7l2.5-3.3z" fill="#1d222b"/>',
     ski: '<path d="M2.5 27.5L12 10l5 8 3.5-5 9 14.5z" fill="#5b7fb8" stroke="#2f4a78" stroke-width="1"/><path d="M12 10l-3.2 5.9 2.4-1.2 1.6 1.6 1.9-1.6 1.6 1.3zM20.5 13l-2 2.9 1.6-.6 1.2 1 1.1-.9z" fill="#fff"/><path d="M5 30.5l11-4.4M10 31l11-4.4" stroke="#e8edf6" stroke-width="1.6" stroke-linecap="round"/>',
+    darts: '<circle cx="16" cy="16" r="13.5" fill="#1d222b" stroke="#0b0e14" stroke-width="1"/><circle cx="16" cy="16" r="10.6" fill="#efe6cf"/><path d="M16 16L12.7 5.9h6.6zM16 16l10.1-3.3v6.6zM16 16l3.3 10.1h-6.6zM16 16L5.9 19.3v-6.6z" fill="#1d222b"/><circle cx="16" cy="16" r="10.6" fill="none" stroke="#d8352a" stroke-width="1.6"/><circle cx="16" cy="16" r="6.4" fill="none" stroke="#2f9e58" stroke-width="1.4"/><circle cx="16" cy="16" r="2.6" fill="#2f9e58"/><circle cx="16" cy="16" r="1.2" fill="#d8352a"/>',
     racing: '<path d="M6.5 3.5v26" stroke="#aab3c2" stroke-width="2" stroke-linecap="round"/><path d="M7.5 5c4-1.6 8 1.6 12 0s6-1 8 0v12.5c-2-1-4-1.6-8 0s-8-1.6-12 0z" fill="#fff" stroke="#2a2f38" stroke-width=".8"/><path d="M7.5 5c1.3-.5 2.7-.6 4-.4v4.2c-1.3-.2-2.7-.1-4 .4zM15.5 5.6c1.3.3 2.7.3 4-.1v4.1c-1.3.4-2.7.4-4 .1zM11.5 8.8c1.4.2 2.7.6 4 .9v4.2c-1.3-.3-2.6-.7-4-.9zM19.5 9.6c1.3-.4 2.6-.7 4-.7v4.2c-1.4 0-2.7.3-4 .7zM7.5 13.2c1.3-.5 2.7-.6 4-.4v4.2c-1.3-.2-2.7-.1-4 .4zM15.5 13.9c1.3.3 2.7.3 4-.1v4.1c-1.3.4-2.7.4-4 .1zM23.5 4.6c1.4-.1 2.7.1 4 .4v3.9c-1.3-.3-2.6-.5-4-.4zM23.5 12.9c1.4-.1 2.7.1 4 .4v4.2c-1.3-.3-2.6-.5-4-.4z" fill="#1d222b"/>'
   };
-  // The sport of a league, for its icon: ESPN's path ("football/nfl"), or Alpine skiing's own.
-  function sportOf(lg) { if (lg === 'alpine') return 'ski'; var l = Sports.league(lg); return l && l.path ? l.path.split('/')[0] : ''; }
+  // The sport of a league, for its icon: ESPN's path ("football/nfl"), or Alpine skiing's and darts' own.
+  function sportOf(lg) { if (lg === 'alpine') return 'ski'; if (lg === 'darts') return lg; var l = Sports.league(lg); return l && l.path ? l.path.split('/')[0] : ''; }
   function sportIcon(lg, cls) {
     var k = sportOf(lg), svg = SPORT_ICON[k];
     var s = U.el('span', 'sp-sic' + (cls ? ' ' + cls : ''));
@@ -105,7 +106,7 @@ var SportsHub = (function () {
      the best channel of yours that has it. */
   function card(g, r, ri, i) {
     // The game you're watching as it stood when the picture was live (field.js shown): score and field agree with it.
-    if (!g.alpine && typeof Field !== 'undefined') g = Field.shown(g);
+    if (!g.airing && typeof Field !== 'undefined') g = Field.shown(g);
     var cs = Sports.channels(g), best = cs[0];
     var el = U.el('div', 'sp-card' + (g.state === 'in' ? ' live' : g.state === 'post' ? ' post' : ''));
     // The two teams' colours along the top edge, half each (ESPN's colours; none for a race or an event).
@@ -132,16 +133,16 @@ var SportsHub = (function () {
     if (fd) { el.classList.add('has-field'); el.appendChild(fd); }
     el.appendChild(sportIcon(g.lg, 'card'));     // bottom right, beside the time and channel
     var meta = U.el('div', 'sp-meta');
-    if (g.state === 'in' && !g.alpine) meta.appendChild(U.el('span', 'sp-live', T('LIVE')));
+    if (g.state === 'in' && !g.airing) meta.appendChild(U.el('span', 'sp-live', T('LIVE')));
     if (r.id === 'mine' || r.id === 'live' || r.id === 'recent') { var L = Sports.league(g.lg); meta.appendChild(U.el('span', 'sp-lg', L.short || L.name)); }
-    meta.appendChild(U.el('span', g.alpine && g.state === 'in' ? 'sp-live' : 'sp-st', cardWhen(g) + (fd && Field.words(g, true) ? '  ·  ' + Field.words(g, true) : '')));
+    meta.appendChild(U.el('span', g.airing && g.state === 'in' ? 'sp-live' : 'sp-st', cardWhen(g) + (fd && Field.words(g, true) ? '  ·  ' + Field.words(g, true) : '')));
     var ch = U.el('span', 'sp-ch' + (best ? '' : ' none'));
     if (best) { ch.appendChild(U.el('i', 'sp-dot')); ch.appendChild(U.el('em', '', RAW(Library.name(best.c)) + (cs.length > 1 ? '  +' + (cs.length - 1) : '') + (best.hid ? '  ·  ' + T('in a hidden group') : ''))); }
     else if (g.state !== 'post') ch.appendChild(U.el('em', '', g.nets.length ? RAW(g.nets[0]) + ' · ' + T('not on your channels') : T('not on your channels')));
     meta.appendChild(ch);
     el.appendChild(meta);
     el._g = g;
-    el.addEventListener('click', function () { row = ri; pos[r.id] = i; draw(); if (g.alpine) page(g); else watch(g); });
+    el.addEventListener('click', function () { row = ri; pos[r.id] = i; draw(); if (g.airing) page(g); else watch(g); });
     return el;
   }
 
@@ -167,7 +168,8 @@ var SportsHub = (function () {
       $('spEmpty').appendChild(U.el('b', '', firstLoad ? T('Getting today\'s games…') : failed ? (failed.id === 'alpine' ? T(failed.name) : T('Scores couldn\'t be loaded')) : T('No games today in your leagues')));
       // FIS is named only when Alpine skiing is one of the leagues shown (it's off until turned on with Blue).
       var ski = leagues.some(function (l) { return l.id === 'alpine'; });
-      $('spEmpty').appendChild(U.el('p', '', err ? T(err) : ski ? T('Blue picks the leagues.  Scores come from ESPN.  The Alpine skiing schedule comes from FIS.') : T('Blue picks the leagues.  Scores come from ESPN.')));
+      var darts = leagues.length === 1 && leagues[0].id === 'darts';       // nothing from ESPN to name
+      $('spEmpty').appendChild(U.el('p', '', err ? T(err) : darts ? T('Your guide has no darts for the next week.  Blue picks the leagues.') : ski ? T('Blue picks the leagues.  Scores come from ESPN.  The Alpine skiing schedule comes from FIS.') : T('Blue picks the leagues.  Scores come from ESPN.')));
       if (failed && !firstLoad) $('spEmpty').appendChild(failButtons());
       // While the first scores load: a row of empty cards where the games will be, so the screen reads as loading.
       if (firstLoad) { var sk = U.el('div', 'sp-skel'); for (var k = 0; k < 3; k++) sk.appendChild(U.el('div', 'sp-card sp-ghost')); $('spEmpty').appendChild(sk); }
@@ -230,7 +232,7 @@ var SportsHub = (function () {
     if (!open_ || Views.tab !== 'sports') return;
     var g = current();
     if (!g) return UI.hints((stuck() ? [['', 'OK  select', 'ok']] : []).concat([['', 'Back  menu', 'back'], ['blue', 'Rows and leagues']]));
-    if (g.alpine) {
+    if (g.airing) {
       var cs = Sports.channels(g), future = cs.length && g.state === 'pre' && !g.tbd && g.s > Date.now();
       return UI.hints([['', 'OK  select', 'ok']].concat(cs.length ? [['', future ? 'Hold OK  remind me or watch' : 'Hold OK  watch', 'hold']] : [], future ? [['yellow', 'Remind me']] : [], [['blue', 'Rows and leagues']]));
     }
@@ -246,9 +248,9 @@ var SportsHub = (function () {
   function play(c, g, of) {
     of = of || g;
     // Watching a channel for this game tells which game it carries (a station with two network games on, Sports.pin).
-    if (of && !of.alpine && Sports.pin) Sports.pin(c, of);
+    if (of && !of.airing && Sports.pin) Sports.pin(c, of);
     var matches = of ? Sports.channels(of) : [];
-    if (of && of.alpine && !matches.some(function (x) { return x.c.k === c.k; })) {
+    if (of && of.airing && !matches.some(function (x) { return x.c.k === c.k; })) {
       U.toast(T('{x} isn\'t on your channels', { x: Sports.title(of) }));
       if (gp) drawPage();
       return false;
@@ -277,11 +279,11 @@ var SportsHub = (function () {
   }
   function askRemind(g, cs) {
     var c = cs.length ? cs[0].c : null, set = c && has(g, c), items = [];
-    if (c && g.state === 'pre' && g.s > Date.now() && (!g.alpine || !g.tbd)) items.push({ label: set ? T('Cancel the reminder') : T('Remind me at {x}', { x: U.hhmm(g.s) }), sub: T('on {x}', { x: Library.name(c) }), icon: set ? 'belloff' : 'bell', action: function () { remind(g, c); } });
+    if (c && g.state === 'pre' && g.s > Date.now() && (!g.airing || !g.tbd)) items.push({ label: set ? T('Cancel the reminder') : T('Remind me at {x}', { x: U.hhmm(g.s) }), sub: T('on {x}', { x: Library.name(c) }), icon: set ? 'belloff' : 'bell', action: function () { remind(g, c); } });
     cs.slice(0, 4).forEach(function (x) { items.push({ label: T('Watch {x} now', { x: Library.name(x.c) }), icon: 'play', action: function () { play(x.c, null, g); } }); });
     var rec = cs.length ? recordItem(g, cs) : null; if (rec) items.push({ label: T(rec.label), sub: rec.sub, icon: rec.icon, action: rec.action });
     if (!cs.length) items.push({ label: T('Not on your channels'), sub: g.nets.length ? RAW(g.nets.slice(0, 3).join(', ')) : '', icon: 'info', action: function () {} });
-    if (!g.alpine) items.push({ label: T('Follow a team'), icon: 'star', action: function () { follow(g); } });
+    if (!g.airing) items.push({ label: T('Follow a team'), icon: 'star', action: function () { follow(g); } });
     items.push({ label: T('Rows and leagues'), icon: 'list', action: pickLeagues });
     items.push({ label: T('Cancel'), icon: 'close', current: true });
     UI.menu(RAW(Sports.title(g)) + ',  ' + (g.state === 'pre' ? U.day(g.s) + ' ' + Sports.when(g) : status(g)), items);
@@ -365,7 +367,7 @@ var SportsHub = (function () {
     $('spPage').classList.remove('hidden');
     UI.setHandler(pageKeys);
     drawPage();
-    if (!g.alpine) loadPage(true);
+    if (!g.airing) loadPage(true);
   }
   /* Each live game's box scores as read, for a few minutes: the game you're watching shows the one from when the
      picture on screen was live (field.js lag), so its box score agrees with its score and field. */
@@ -401,8 +403,8 @@ var SportsHub = (function () {
     var cs = g.state === 'post' ? [] : Sports.channels(g), out = [], later = g.state === 'pre' && g.s > Date.now() + 300000;
     if (cs.length) out.push({ label: later ? T('Watch now') : T('Watch'), icon: 'play', run: function () { play(cs[0].c, gp.g); } });
     var rec = recordItem(g, cs); if (rec) out.push({ label: T(rec.label), icon: rec.icon, run: function () { rec.action(); setTimeout(drawPage, 400); } });
-    if (cs.length && (g.alpine ? g.state === 'pre' && !g.tbd && g.s > Date.now() : later)) out.push({ label: has(g, cs[0].c) ? T('Cancel the reminder') : T('Remind me'), icon: 'bell', run: function () { remind(g, cs[0].c); drawPage(); } });
-    if (g.alpine) {
+    if (cs.length && (g.airing ? g.state === 'pre' && !g.tbd && g.s > Date.now() : later)) out.push({ label: has(g, cs[0].c) ? T('Cancel the reminder') : T('Remind me'), icon: 'bell', run: function () { remind(g, cs[0].c); drawPage(); } });
+    if (g.airing) {
       // On channels only in hidden groups: show those groups again, so the race and its channels are in your lists.
       if (cs.length && cs[0].hid) out.push({ label: T('Show the group'), icon: 'eye', run: function () {
         var ids = []; cs.forEach(function (x) { if (ids.indexOf(x.c.g) < 0) ids.push(x.c.g); });
@@ -411,7 +413,7 @@ var SportsHub = (function () {
         U.toast(T('Shown again in your lists'), 3000);
         gp.g = Sports.byId(gp.g.id) || gp.g; drawPage();
       } });
-      out.push({ label: T('Schedule from FIS') + '  ·  fis-ski.com', href: 'https://www.fis-ski.com/' });
+      if (g.alpine) out.push({ label: T('Schedule from FIS') + '  ·  fis-ski.com', href: 'https://www.fis-ski.com/' });
       out.push({ label: T('Back'), run: closePage });
       return { list: out, cs: cs };
     }
@@ -437,8 +439,8 @@ var SportsHub = (function () {
      each team's leaders, the channels of yours that have it and the standings. */
   function drawPage() {
     if (!gp) return;
-    var g = !gp.g.alpine && typeof Field !== 'undefined' ? Field.shown(gp.g) : gp.g, el = $('spPage'), hide = Sports.hidden(g), bt = buttons(g), sum = g.alpine ? null : sumFor(g, gp.g, gp.sum);
-    if (g.alpine) airingRedraw(bt.cs);
+    var g = !gp.g.airing && typeof Field !== 'undefined' ? Field.shown(gp.g) : gp.g, el = $('spPage'), hide = Sports.hidden(g), bt = buttons(g), sum = g.airing ? null : sumFor(g, gp.g, gp.sum);
+    if (g.airing) airingRedraw(bt.cs);
     gp.btns = bt.list; gp.cs = bt.cs;
     gp.b = Math.min(gp.b, Math.max(0, bt.list.length - 1)); gp.ci = Math.min(gp.ci, Math.max(0, bt.cs.length - 1));
     if (gp.zone === 'chans' && !bt.cs.length) gp.zone = 'btns';
@@ -448,7 +450,7 @@ var SportsHub = (function () {
     // A final with a winner (not a tie, not hidden): { w: 0 | 1 }.
     var fin = g.text ? (g.state === 'post' && !hide && (a.win || h.win) ? { w: a.win ? 0 : 1 } : null)
       : g.state === 'post' && !hide && g.teams.length === 2 && a.score != null && h.score != null && a.score !== h.score ? { w: a.score > h.score ? 0 : 1 } : null;
-    var hero = U.el('div', 'sp-hero' + (g.alpine ? ' sp-alpine' : ''));
+    var hero = U.el('div', 'sp-hero' + (g.airing ? ' sp-alpine' : ''));
     // Each team's side in its colour.
     // Deepened, so a logo in the same colour (UCLA's blue on blue) still stands out.
     var deep = function (c) { if (!/^[0-9a-f]{6}$/i.test(c || '')) return ''; var rgb = [0, 2, 4].map(function (i) { return parseInt(c.slice(i, i + 2), 16); }), l = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255, f = l > 0.25 ? 0.5 : l > 0.12 ? 0.75 : 1; return [0, 2, 4].map(function (i) { var v = Math.round(parseInt(c.slice(i, i + 2), 16) * f); return ('0' + v.toString(16)).slice(-2); }).join(''); };
@@ -486,8 +488,8 @@ var SportsHub = (function () {
     }
     else mid.appendChild(U.el('div', 'sp-big pre', g.state === 'pre' ? Sports.when(g) : T('Score hidden')));
     var line = U.el('div', 'sp-wline');
-    if (g.state === 'in' && !g.alpine) line.appendChild(U.el('span', 'sp-live', T('LIVE')));
-    line.appendChild(U.el('span', 'sp-whtx', g.alpine ? cardWhen(g) : [g.state === 'pre' ? '' : status(g), typeof Field !== 'undefined' ? Field.words(g) : '', g.state === 'pre' ? U.day(g.s) : '', T(Sports.league(g.lg).name), g.nets[0] || ''].filter(Boolean).join('   ·   ')));
+    if (g.state === 'in' && !g.airing) line.appendChild(U.el('span', 'sp-live', T('LIVE')));
+    line.appendChild(U.el('span', 'sp-whtx', g.airing ? cardWhen(g) : [g.state === 'pre' ? '' : status(g), typeof Field !== 'undefined' ? Field.words(g) : '', g.state === 'pre' ? U.day(g.s) : '', T(Sports.league(g.lg).name), g.nets[0] || ''].filter(Boolean).join('   ·   ')));
     mid.appendChild(line);
     if (g.note) mid.appendChild(U.el('div', 'sp-note', RAW(g.note)));
     hero.appendChild(mid);
@@ -507,7 +509,7 @@ var SportsHub = (function () {
     // Too many to fit: from the left, scrolled so the chosen one shows.
     if (bar.scrollWidth > bar.clientWidth + 2) { bar.style.justifyContent = 'flex-start'; var sel = bar.children[gp.b]; if (sel) bar.scrollLeft = Math.max(0, sel.offsetLeft + sel.offsetWidth - bar.clientWidth + 24); }
     // Left: box score and leaders (not while the score is hidden).
-    var left = g.alpine ? null : U.el('div', 'sp-panel sp-box');
+    var left = g.airing ? null : U.el('div', 'sp-panel sp-box');
     if (left && hide) left.appendChild(U.el('div', 'sp-muted', T('The score is hidden.  Show the score above when you\'ve watched it.')));
     // A race weekend (sports.js race): its sessions, when each is or was, and the first three of those run.
     else if (g.session) {
@@ -563,7 +565,7 @@ var SportsHub = (function () {
     }
     if (left) el.appendChild(left);
     // Your channels, then the standings for team games.
-    var right = U.el('div', 'sp-panel sp-side2' + (g.alpine ? ' sp-alpine' : ''));
+    var right = U.el('div', 'sp-panel sp-side2' + (g.airing ? ' sp-alpine' : ''));
     // A game that's over: no channels, only the standings.
     if (g.state !== 'post') right.appendChild(U.el('div', 'sp-cap', T('On your channels')));
     if (g.state !== 'post' && !bt.cs.length) right.appendChild(U.el('div', 'sp-muted', g.nets.length ? T('Not on your channels.  It\'s on {x}.', { x: g.nets.join(', ') }) : T('Not on your channels.')));
@@ -630,7 +632,7 @@ var SportsHub = (function () {
   // Remote buttons on a game's page: the buttons, the channels below them and the standings.
   function pageKeys(a) {
     if (!gp) return keys(a);
-    if (gp.g.alpine) lastKey = Date.now();
+    if (gp.g.airing) lastKey = Date.now();
     if (a === 'back') { closePage(); return true; }
     if (gp.zone === 'btns') {
       if (a === 'left' && gp.b > 0) gp.b--;
@@ -677,8 +679,8 @@ var SportsHub = (function () {
     else if (a === 'down') { if (row < rows.length - 1) { row++; draw(); } }
     else if (a === 'ok' || a === 'red' || a === 'info') page(r.items[at]);
     else if (a === 'hold') quick(r.items[at]);
-    else if (a === 'yellow') { var g = r.items[at], cs = Sports.channels(g); if (cs.length && g.state === 'pre' && (!g.alpine || (!g.tbd && g.s > Date.now()))) remind(g, cs[0].c); else U.toast(T('Reminders are for games that haven\'t started')); }
-    else if (a === 'green' && !r.items[at].alpine) follow(r.items[at]);
+    else if (a === 'yellow') { var g = r.items[at], cs = Sports.channels(g); if (cs.length && g.state === 'pre' && (!g.airing || (!g.tbd && g.s > Date.now()))) remind(g, cs[0].c); else U.toast(T('Reminders are for games that haven\'t started')); }
+    else if (a === 'green' && !r.items[at].airing) follow(r.items[at]);
     return true;
   }
   function restore() { UI.setHandler(keys); hints(); }
@@ -686,7 +688,7 @@ var SportsHub = (function () {
   // New scores while you're moving along the cards wait until you stop (a full redraw takes a moment on a TV).
   var lastKey = 0;
   // Shots read for a card's rink or court (arena.js) draw the cards again, once you stop moving.
-  if (typeof Sports !== 'undefined' && Sports.onChange) Sports.onChange(function () { if (open_ && (!gp || gp.g.alpine)) later(); });
+  if (typeof Sports !== 'undefined' && Sports.onChange) Sports.onChange(function () { if (open_ && (!gp || gp.g.airing)) later(); });
   // When the guide's broadcast starts or ends, redraw without a new calendar or guide request.
   function airingRedraw(cs) {
     clearTimeout(gp.t);
@@ -699,7 +701,7 @@ var SportsHub = (function () {
     rT = setTimeout(function () {
       if (Date.now() - lastKey < 1500) return later();
       if (open_ && Views.tab === 'sports' && !Views.full && !UI.modalOpen) {
-        if (gp && gp.g.alpine) { gp.g = Sports.byId(gp.g.id) || gp.g; drawPage(); }
+        if (gp && gp.g.airing) { gp.g = Sports.byId(gp.g.id) || gp.g; drawPage(); }
         else render(false);
       }
     }, 600);

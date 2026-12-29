@@ -3017,6 +3017,8 @@ I18n.add('ru', {
   "Turn the screen off instead": "Вместо этого выключать экран",
   "With nothing playing, the screen goes off as the TV's own Screen off does, rather than show a look.  Any button turns it back on.  Over a paused video the looks below still show.": "Когда ничего не играет, экран гаснет, как при функции «Выключить экран» телевизора, вместо заставки.  Любая кнопка включает его снова.  Над видео на паузе по-прежнему показываются заставки ниже.",
   "Cricket": "Крикет",
+  "Darts": "Дартс",
+  "Your guide has no darts for the next week.  Blue picks the leagues.": "В вашей программе нет дартса на ближайшую неделю.  Синяя кнопка выбирает лиги.",
   "Every session": "Все сессии",
   "Formula 1": "Формула-1",
   "Formula 1 sessions": "Сессии Формулы-1",

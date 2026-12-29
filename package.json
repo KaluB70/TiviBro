@@ -11,6 +11,7 @@
     "sim:open": "bash scripts/sim.sh --open",
     "inspect": "bash scripts/inspect.sh",
     "serve": "bash scripts/serve.sh",
+    "pretest": "node tests/unit/sports-darts.test.js",
     "lint": "bash scripts/lint.sh",
     "ai": "node scripts/gen-ai-context.js",
     "test": "npm run test:unit",

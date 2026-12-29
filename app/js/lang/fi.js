@@ -703,6 +703,8 @@ I18n.add('fi', {
   "Creator": "Luoja",
   "Credits skipped": "Lopputekstit ohitettu",
   "Cricket": "Kriketti",
+  "Darts": "Darts",
+  "Your guide has no darts for the next week.  Blue picks the leagues.": "Ohjelmaoppaassasi ei ole dartsia seuraavan viikon aikana.  Sininen valitsee sarjat.",
   "Critics {x}": "Kriitikot {x}",
   "Croatian": "Kroatia",
   "Curtains of light over mountains, mirrored in a lake.  A video: downloads about 18 MB to the TV the first time (needs the network helper).": "Valoverhoja vuorten yllä, heijastuen järveen.  Video: lataa televisioon noin 18 Mt ensimmäisellä kerralla (vaatii verkkoapurin).",
