@@ -1,0 +1,33 @@
+name: Fork main sync
+
+# For forks only: once a day the fork's main is moved up to TiviBro's main (docs/FORK-BUILDS.md).  It only ever moves
+# forward: if the fork's main has a commit of its own, the push is refused, the run fails and nothing is lost.
+# GitHub runs a schedule only from the default branch, so dev has to be the fork's default branch.
+# The push uses a deploy key (MAIN_SYNC_KEY), because GitHub's own token may not push changes to workflow files.
+on:
+  schedule:
+    - cron: '37 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-main
+
+jobs:
+  sync:
+    if: github.repository != 'ohmybahgosh/TiviBro'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          ssh-key: ${{ secrets.MAIN_SYNC_KEY }}
+      - name: Move main up to TiviBro's
+        run: |
+          git fetch -q --no-tags https://github.com/ohmybahgosh/TiviBro.git main
+          echo "main: $(git rev-parse --short HEAD), TiviBro's: $(git rev-parse --short FETCH_HEAD)"
+          git push origin FETCH_HEAD:refs/heads/main
