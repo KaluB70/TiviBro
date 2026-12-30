@@ -6,6 +6,9 @@
     <!-- The helper keeps running for recordings, live pause and the phone app while TiviBro is away (HelperService). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- What plays on this phone itself goes on with the screen off (PhonePlayService). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- The helper starts at power-on while a recording is due (BootReceiver). -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Reminders while TiviBro is away show as notifications (Reminders.kt). -->
@@ -92,6 +95,8 @@
         </receiver>
         <!-- Wakes a sleeping box for a scheduled recording (RecWake). -->
         <receiver android:name="app.tivibro.tv.RecWake" android:exported="false" />
+        <!-- What plays on a phone: its notification and media session (PhonePlayService). -->
+        <service android:name="app.tivibro.tv.PhonePlayService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
         <!-- The network helper (Node), in a process of its own: see HelperService.kt. -->
         <service android:name="app.tivibro.tv.HelperService" android:process=":helper" android:exported="false"
             android:foregroundServiceType="specialUse">

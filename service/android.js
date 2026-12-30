@@ -21,6 +21,8 @@ try { fs.unlinkSync(READY); } catch (e) {}
 var proxy = require('./proxy.js');
 // The TV app's page comes from the APK at this https origin (TvActivity's WebViewAssetLoader): the relay lets it in.
 proxy.allowOrigin('https://appassets.androidplatform.net');
+// On a phone (HelperService.kt): the only one asking is the app on the same phone.
+var LOCAL = process.env.TIVIBRO_LOCAL === '1';
 var PORTS = [47811, 47812, 47813, 47814, 47815];
 var relay = null, port = 0;
 
@@ -44,10 +46,10 @@ function open(cb) {
 
 // The phone app connection, as on a TV: the box shows up in the phone's TV list and takes its commands.
 var companion = require('./companion').create({
-  dir: DATA, log: function (o) { proxy.log(o); }, version: process.env.TIVIBRO_VERSION || 'android',
-  launch: function (params, cb) { open(cb); },
-  onScreen: function () { return box().front !== false; },
-  power: power,
+  local: LOCAL, dir: DATA, log: function (o) { proxy.log(o); }, version: process.env.TIVIBRO_VERSION || 'android',
+  launch: function (params, cb) { if (LOCAL) return cb(null); open(cb); },
+  onScreen: function () { return LOCAL || box().front !== false; },
+  power: function () { return LOCAL ? 'Active' : power(); },
   sysinfo: function (cb) { cb({ model: process.env.TIVIBRO_MODEL || 'Android TV', webos: '', name: process.env.TIVIBRO_NAME || '' }); },
   // Always there for the phone's questions: TiviBro's page goes on answering behind another app (onScreen says which).
   app: function () { return { open: true, visible: true }; },

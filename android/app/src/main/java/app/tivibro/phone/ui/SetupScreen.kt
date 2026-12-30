@@ -48,6 +48,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,6 +61,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tivibro.phone.data.SavedBackup
 import app.tivibro.phone.proto.TbException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
@@ -89,6 +91,9 @@ fun SetupScreen(model: AppModel, id: String, tvs: List<TvUi>, snack: SnackbarHos
     var fileIn by remember { mutableStateOf<android.net.Uri?>(null) }
     var filePass by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
+
+    /* This phone set up: straight on to its channels, which load there.  Its own card has nothing more to press. */
+    LaunchedEffect(finished) { if (finished != null && me.tv.local) { delay(900); onDone() } }
 
     // One job at a time; its answer (or what went wrong) shows on the screen.
     fun go(job: suspend () -> String) {
@@ -241,7 +246,7 @@ fun SetupScreen(model: AppModel, id: String, tvs: List<TvUi>, snack: SnackbarHos
         )
     }
     // The playlist goes to the TV, which starts with it (and its set-up tour) by itself.
-    if (adding) AddPlaylistDialog(model, id) { added -> adding = false; if (added) finished = tr("Added.  {x} is loading your channels.", "x" to name) }
+    if (adding) AddPlaylistDialog(model, id) { added -> adding = false; if (added) model.isSetUp(id); if (added) finished = tr("Added.  {x} is loading your channels.", "x" to name) }
 }
 
 private fun when0(t: Long) = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(t))

@@ -112,6 +112,7 @@ var Profiles = (function () {
   function choose(done) {
     if (!on()) { if (done) done(); return; }
     close();
+    if (typeof Platform !== 'undefined' && Platform.phone) return chooseHere(done);
     var list = all(), at = Math.max(0, list.findIndex(function (p) { return p.id === current().id; }));
     var el = U.el('div', 'who-screen');
     el.appendChild(U.el('h1', 'who-title', T('Who\'s watching?')));
@@ -152,7 +153,21 @@ var Profiles = (function () {
     paint();
     UI.setHandler(keys);
   }
-  function close() { if (!who) return; var w = who; who = null; if (w.el.parentNode) w.el.parentNode.removeChild(w.el); UI.setHandler(w.prev); }
+  /* The same question on a phone, where this page is hidden: as a menu, which the phone app shows (ui.js asked).  It
+     stays until someone is picked, PIN and all: a menu that took its place, or a wrong PIN, brings it back (again).
+     Kept in who like the screen, so open, relock and close know of it; ask instead of an element. */
+  function chooseHere(done) {
+    who = { ask: function () {
+      UI.menu('Who\'s watching?', all().map(function (p) {
+        return { label: RAW(p.name), sub: p.kids ? 'Kids' : '', current: p.id === current().id, action: function () {
+          switchTo(p.id, function () { who = null; if (done) done(); }, { always: true, cancel: function () { setTimeout(again, 0); } });
+        } };
+      }), function () { setTimeout(again, 0); });
+    } };
+    who.ask();
+  }
+  function again() { if (who && who.ask && !UI.modalOpen) who.ask(); }
+  function close() { if (!who) return; var w = who; who = null; if (w.ask) return; if (w.el.parentNode) w.el.parentNode.removeChild(w.el); UI.setHandler(w.prev); }
   // Who's watching is due at a start: profiles on, and it's turned on or the profile in use has a PIN.
   function due() { return on() && (S().profileAsk !== false || !!current().pin); }
   /* At start (app.js, before the last channel plays): Who's watching once, when due().  True when it asked (then() runs
@@ -249,6 +264,7 @@ var Profiles = (function () {
     on: on, all: all, byId: byId, current: current, kids: kids, allow: allow, tabOk: tabOk, catOk: catOk,
     switchTo: switchTo, choose: choose, asAdmin: asAdmin, atStart: atStart, startOver: startOver, relock: relock, close: close, get open() { return !!who; },
     add: add, rename: rename, setColour: setColour, setPin: setPin, clearPin: clearPin, remove: remove, setAllow: setAllow,
+    again: again,
     _test: { swapLook: swapLook, hash: hash }
   };
 })();

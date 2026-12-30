@@ -257,7 +257,7 @@ private fun ScheduleSheet(model: AppModel, id: String, c: Chan, at: Long?, playi
                     Text(c.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if ((sch?.catchupDays ?: 0) > 0) Text(tr("Catch-up {n} days", "n" to sch!!.catchupDays), color = Muted, style = MaterialTheme.typography.labelSmall)
                 }
-                Button(onClick = onPlay, enabled = !playing) { Icon(Icons.Rounded.PlayArrow, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(if (playing) tr("On the TV") else tr("Watch on TV")) }
+                Button(onClick = onPlay, enabled = !playing) { Icon(Icons.Rounded.PlayArrow, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(if (playing) onTvWord() else watchWord()) }
             }
             val s = sch
             when {
@@ -321,7 +321,7 @@ private fun ProgrammeRow(p: Programme, now: Long, reminder: Boolean, onClick: ()
                 }
             }
             when {
-                onWatch != null -> IconButton(onClick = onWatch) { Icon(Icons.Rounded.PlayArrow, tr("Watch on TV"), tint = Accent) }
+                onWatch != null -> IconButton(onClick = onWatch) { Icon(Icons.Rounded.PlayArrow, watchWord(), tint = Accent) }
                 onRemind != null -> IconButton(onClick = onRemind) {
                     Icon(if (reminder) Icons.Rounded.NotificationsActive else Icons.Rounded.Notifications, if (reminder) tr("Remove the reminder") else tr("Remind me"), tint = if (reminder) Accent else Muted)
                 }

@@ -15,6 +15,9 @@ val forPlay = tbStore == "play"
 // TB_TV=1 (or -PtvFace=1): the TV face goes in too (android/tv: TiviBro itself on an Android TV box).  Off by default
 // while it's being built, so the released phone app has none of it.
 val tvFace = System.getenv("TB_TV") == "1" || (project.findProperty("tvFace")?.toString() == "1")
+// TB_PHONE_TV=1 (with TB_TV=1): the APK for phones, with TiviBro inside so the phone can play by itself (local/Local.kt).
+// It updates from the phone APKs, not the boxes'.
+val phoneTv = System.getenv("TB_PHONE_TV") == "1"
 // TB_PLAY_TV=1: the bundle for Google Play's Android TV track (with TB_TV=1 and TB_STORE=play): leanback required, so
 // Play gives it to TVs and boxes only, while phones keep the phone bundle on the other tracks.
 val playTv = System.getenv("TB_PLAY_TV") == "1"
@@ -32,6 +35,7 @@ android {
         buildConfigField("boolean", "SELF_UPDATE", if (forPlay) "false" else "true")
         buildConfigField("String", "STORE", "\"$tbStore\"")
         buildConfigField("boolean", "TV_FACE", if (tvFace) "true" else "false")
+        buildConfigField("boolean", "BOX", if (tvFace && !phoneTv) "true" else "false")
         // The TV face's Node, for these CPUs only when TB_TV_ABIS names them (a smaller test APK).
         if (tvFace) System.getenv("TB_TV_ABIS")?.let { abis -> ndk { abiFilters += abis.split(",").map { it.trim() } } }
     }

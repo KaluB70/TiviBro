@@ -57,7 +57,7 @@ object AppUpdate {
     }
 
     /** The newest release with an APK for this app ([tv]: the build with the TV face) on [channel], from the API's answer. */
-    fun pick(list: JSONArray, tv: Boolean = app.tivibro.phone.BuildConfig.TV_FACE, channel: String = "alpha"): AppRelease? {
+    fun pick(list: JSONArray, tv: Boolean = app.tivibro.phone.BuildConfig.BOX, channel: String = "alpha"): AppRelease? {
         var best: AppRelease? = null
         for (i in 0 until list.length()) {
             val r = list.optJSONObject(i) ?: continue
