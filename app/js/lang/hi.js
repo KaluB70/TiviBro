@@ -2799,6 +2799,8 @@ I18n.add('hi', {
   "Turn the screen off instead": "इसके बजाय स्क्रीन बंद करें",
   "With nothing playing, the screen goes off as the TV's own Screen off does, rather than show a look.  Any button turns it back on.  Over a paused video the looks below still show.": "जब कुछ नहीं चल रहा हो, तो कोई लुक दिखाने के बजाय स्क्रीन वैसे ही बंद हो जाती है जैसे TV के अपने स्क्रीन बंद से।  कोई भी बटन इसे फिर से चालू कर देता है।  रुके हुए वीडियो पर नीचे दिए लुक ही दिखते हैं।",
   "Cricket": "क्रिकेट",
+  "Darts": "डार्ट्स",
+  "Your guide has no darts for the next week.  Blue picks the leagues.": "आपकी गाइड में अगले हफ़्ते के लिए डार्ट्स नहीं है।  नीला बटन लीग चुनता है।",
   "Every session": "हर सेशन",
   "Formula 1": "फ़ॉर्मूला 1",
   "Formula 1 sessions": "फ़ॉर्मूला 1 सेशन",

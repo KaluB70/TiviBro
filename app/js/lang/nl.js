@@ -2813,6 +2813,8 @@ I18n.add('nl', {
   "Turn the screen off instead": "In plaats daarvan het scherm uitzetten",
   "With nothing playing, the screen goes off as the TV's own Screen off does, rather than show a look.  Any button turns it back on.  Over a paused video the looks below still show.": "Als er niets speelt, gaat het scherm uit zoals met Scherm uit van de tv, in plaats van een stijl te tonen.  Elke knop zet het weer aan.  Over een gepauzeerde video worden de stijlen hieronder nog steeds getoond.",
   "Cricket": "Cricket",
+  "Darts": "Darts",
+  "Your guide has no darts for the next week.  Blue picks the leagues.": "Je gids heeft geen darts voor de komende week.  Blauw kiest de competities.",
   "Every session": "Elke sessie",
   "Formula 1": "Formule 1",
   "Formula 1 sessions": "Formule 1-sessies",
