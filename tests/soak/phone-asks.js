@@ -452,6 +452,13 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   pg = await sa({ op: 'choice', sec: 'look', i: nums.i, v: 1 });
   ok('a choice from the phone changes the TV', await ev(() => Store.settings.numFont) === 'even' && await ev(() => document.body.classList.contains('nums-even')));
   await sa({ op: 'choice', sec: 'look', i: nums.i, v: 0 });
+  // The Settings home's own look: tiles side by side, space at the sides, long text.
+  for (const [label, v, key, want] of [['Tiles side by side', 2, 'homeCols', 3], ['Space at the sides', 1, 'homeSides', 'a'], ['Long text on the tiles', 1, 'homeText', 'wrap']]) {
+    const row = (await sa({ op: 'page', sec: 'look' })).rows.find((r) => r.label === label);
+    if (row) await sa({ op: 'choice', sec: 'look', i: row.i, v });
+    ok('the phone changes ' + label, !!row && await ev((k) => Store.settings[k], key) === want, JSON.stringify(row));
+    if (row) await sa({ op: 'choice', sec: 'look', i: row.i, v: 0 });
+  }
   // The screensaver's own page: its rows on the phone, and a look switched from there.
   const svRow = (await sa({ op: 'page', sec: 'look' })).rows.find((r) => r.label === 'Screensaver' && r.kind === 'page');
   const svPg = svRow ? await sa({ op: 'page', sec: 'look', path: [svRow.i] }) : { rows: [] };

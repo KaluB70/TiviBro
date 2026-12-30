@@ -2883,7 +2883,16 @@ var Settings = (function () {
     out.push(bg);
     }
     out.push(choice('Focus style', 'How the selected item stands out.  Outline adds a white ring, easier to spot from across the room.', ['fill', 'ring'], ['Filled', 'Filled with outline'], function () { return s.focusStyle || 'fill'; }, function (v) { s.focusStyle = v; Views.applyLook(); save(); }));
-    out.push(toggle('Coloured icons', 'Each Settings section\'s icon in a colour of its own, instead of one soft grey.', function () { return !!s.iconColour; }, function (v) { s.iconColour = v; save(); }));
+    // How the Settings home is laid out (homeLook).  Changed from the phone while it is open, it is drawn again.
+    out.push(head('Settings screen'));
+    function homeAgain() { save(); if (onHome && Views.tab === 'settings') homeBuild(); }
+    out.push(toggle('Coloured icons', 'Each Settings section\'s icon in a colour of its own, instead of one soft grey.', function () { return !!s.iconColour; }, function (v) { s.iconColour = v; homeAgain(); }));
+    out.push(choice('Tiles side by side', 'How many sections the Settings screen shows on a line.  Automatic: four, or three when there is less room.',
+      [0, 2, 3, 4, 5, 6], ['Automatic', '2', '3', '4', '5', '6'], function () { return homeCols(); }, function (v) { s.homeCols = v; homeAgain(); }));
+    out.push(choice('Space at the sides', 'Moves the Settings screen\'s tiles in towards the middle.  Not while a channel plays in the corner.',
+      ['', 'a', 'b'], ['None', 'A little', 'More'], function () { return homeSides(); }, function (v) { s.homeSides = v; homeAgain(); }));
+    out.push(choice('Long text on the tiles', 'What the Settings screen does with words that don\'t fit on their tile.',
+      ['roll', 'wrap', 'cut'], ['Scroll on the selected tile', 'Show it all on more lines', 'Cut off with …'], function () { return homeText(); }, function (v) { s.homeText = v; homeAgain(); }));
     out.push(head('Screen'));
     out.push(choice('Burn-in protection', 'For OLED TVs left on the guide or a menu: every 90 seconds the screen moves a few pixels, and after 10 minutes without a key press it dims until you press one.  Fullscreen video is left alone.',
       ['on', 'shift', 'off'], ['Pixel shift and dimming', 'Pixel shift only', 'Off'], function () { return s.burnin === 'shift' || s.burnin === 'off' ? s.burnin : 'on'; }, function (v) { s.burnin = v; save(); if (typeof Burnin !== 'undefined') Burnin._tick(); }));
@@ -4177,7 +4186,7 @@ var Settings = (function () {
     var texts = hosts.map(function (h) { return h.textContent; });
     if (hosts.length === mq.hosts.length && hosts.every(function (h, n) { return h === mq.hosts[n] && texts[n] === mq.texts[n]; })) return;
     mq.stops.forEach(function (f) { f(); });
-    mq.hosts.forEach(function (h) { h.classList.remove('mq'); });
+    mq.hosts.forEach(function (h) { h.classList.remove('mq', 'mq1'); h.style.minHeight = ''; });
     clearTimeout(mq.t);
     mq = { hosts: hosts, texts: texts, stops: [], t: 0 };
     if (!hosts.length) return;
@@ -4186,6 +4195,8 @@ var Settings = (function () {
     mq.t = setTimeout(function () {
       if (mq !== mine) return;
       hosts.forEach(function (host) {
+        // A tile's name has two lines: longer than that, it goes on one line to scroll, the tile keeping its height.
+        if (host.tagName === 'B' && host.scrollHeight - host.clientHeight > 4) { host.style.minHeight = host.offsetHeight + 'px'; host.classList.add('mq1'); }
         var over = host.scrollWidth - host.clientWidth;
         if (over <= 4 || !host.textContent) return;
         var span = host.childNodes.length === 1 && host.firstChild.className === 'mqi' ? host.firstChild : null;
@@ -4486,10 +4497,22 @@ var Settings = (function () {
     return { attn: false, title: T('Everything looks good'), sub: n ? T('{n} channels', { n: n }) + (tileLine('guide') ? '  ·  ' + T('Guide') + ': ' + tileLine('guide') : '') : '' };
   }
   function shownIds() { var out = []; SECTIONS.forEach(function (x, i) { if (shown(i)) out.push(x[0]); }); return out; }
+  // The home's own settings (Appearance > Settings screen), anything unknown read as the default.
+  function homeCols() { var n = +S().homeCols; return n >= 2 && n <= 6 ? n : 0; }
+  function homeSides() { var v = S().homeSides; return v === 'a' || v === 'b' ? v : ''; }
+  function homeText() { var v = S().homeText; return v === 'wrap' || v === 'cut' ? v : 'roll'; }
+  /* Puts them on the home.  A tile's width is --shw (app.css), which goes by the room there is; a number chosen is set
+     on the element itself, so it holds with the corner picture and with space at the sides too. */
+  function homeLook() {
+    var n = homeCols(), c = homeEl.classList;
+    if (n) homeEl.style.setProperty('--shw', Math.floor(1e5 / n) / 1000 + '%'); else homeEl.style.removeProperty('--shw');
+    c.toggle('side-a', homeSides() === 'a'); c.toggle('side-b', homeSides() === 'b');
+    c.toggle('wrap', homeText() === 'wrap');
+  }
   // Draws the home: search, what needs you, the tiles and the chips, each one a stop for the remote (hitems, by row and column).
   function homeBuild() {
     if (!homeEl) { homeEl = U.el('div', 'set-home hidden'); $('viewSettings').appendChild(homeEl); }
-    homeEl.innerHTML = ''; hitems = [];
+    homeEl.innerHTML = ''; hitems = []; homeLook();
     var ids = shownIds(), st = homeStatus(), row = 0;
     var top = U.el('div', 'sh-top');
     top.appendChild(U.el('div', 'sh-title', T('Settings')));
@@ -4548,7 +4571,7 @@ var Settings = (function () {
   function homePaint() {
     hitems.forEach(function (h, n) { h.el.classList.toggle('focus', n === hsel); });
     var h = hitems[hsel];
-    scrollText(h && onHome ? [h.el.querySelector('b'), h.el.querySelector('b + span'), h.chip ? h.el.querySelector('span') : null] : []);
+    scrollText(h && onHome && homeText() === 'roll' ? [h.el.querySelector('b'), h.el.querySelector('.sh-tile-hd + span'), h.chip ? h.el.querySelector('span') : null] : []);
     if (!h || !homeEl) return;
     var top = hsel === 0 ? 0 : h.el.offsetTop - 16, bottom = h.el.offsetTop + h.el.offsetHeight + 24;
     if (bottom > homeEl.scrollTop + homeEl.clientHeight) homeEl.scrollTop = bottom - homeEl.clientHeight;
