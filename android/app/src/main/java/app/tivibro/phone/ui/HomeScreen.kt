@@ -765,7 +765,8 @@ private fun AppUpdateCard(rel: AppRelease, onLater: () -> Unit) {
     ElevatedCard(colors = CardDefaults.elevatedCardColors(containerColor = Panel), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Text(tr("TiviBro app {x} is out", "x" to r.version), style = MaterialTheme.typography.titleMedium)
-            when (val s = step) {
+            val installed = remember(step) { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull().orEmpty() }
+            when (val s = Updater.shown(step, r.version, installed)) {
                 is UpdateStep.Downloading -> {
                     Text(if (s.total > 0) tr("Downloading: {x} of {y} MB", "x" to mb(s.done), "y" to mb(s.total)) else tr("Downloading: {x} MB", "x" to mb(s.done)), color = Muted, style = small)
                     Spacer(Modifier.height(8.dp))
