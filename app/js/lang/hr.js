@@ -2799,6 +2799,8 @@ I18n.add('hr', {
   "Turn the screen off instead": "Umjesto toga isključi zaslon",
   "With nothing playing, the screen goes off as the TV's own Screen off does, rather than show a look.  Any button turns it back on.  Over a paused video the looks below still show.": "Kad ništa ne svira, zaslon se gasi kao s TV-ovom funkcijom Isključi zaslon, umjesto da prikazuje izgled.  Bilo koja tipka ga ponovno uključuje.  Preko pauziranog videa i dalje se prikazuju izgledi ispod.",
   "Cricket": "Kriket",
+  "Darts": "Pikado",
+  "Your guide has no darts for the next week.  Blue picks the leagues.": "Vaš vodič nema pikada za sljedeći tjedan.  Plava bira lige.",
   "Every session": "Svaka sesija",
   "Formula 1": "Formula 1",
   "Formula 1 sessions": "Sesije Formule 1",

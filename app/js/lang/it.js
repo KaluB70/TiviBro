@@ -2813,6 +2813,8 @@ I18n.add('it', {
   "Turn the screen off instead": "Spegni lo schermo invece",
   "With nothing playing, the screen goes off as the TV's own Screen off does, rather than show a look.  Any button turns it back on.  Over a paused video the looks below still show.": "Quando non c'è niente in riproduzione, lo schermo si spegne come con Schermo spento della TV, invece di mostrare uno stile.  Qualsiasi tasto lo riaccende.  Su un video in pausa si vedono ancora gli stili qui sotto.",
   "Cricket": "Cricket",
+  "Darts": "Freccette",
+  "Your guide has no darts for the next week.  Blue picks the leagues.": "La tua guida non ha freccette per la prossima settimana.  Il blu sceglie i campionati.",
   "Every session": "Ogni sessione",
   "Formula 1": "Formula 1",
   "Formula 1 sessions": "Sessioni di Formula 1",

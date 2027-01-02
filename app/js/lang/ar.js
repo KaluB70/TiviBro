@@ -2799,6 +2799,8 @@ I18n.add('ar', {
   "Turn the screen off instead": "إطفاء الشاشة بدلًا من ذلك",
   "With nothing playing, the screen goes off as the TV's own Screen off does, rather than show a look.  Any button turns it back on.  Over a paused video the looks below still show.": "عندما لا يُشغَّل شيء، تنطفئ الشاشة كما يفعل خيار إطفاء الشاشة في التلفاز، بدلًا من عرض مظهر.  أي زر يعيد تشغيلها.  فوق فيديو متوقف مؤقتًا تظل المظاهر أدناه تظهر.",
   "Cricket": "الكريكيت",
+  "Darts": "رمي السهام",
+  "Your guide has no darts for the next week.  Blue picks the leagues.": "لا يوجد رمي سهام في دليلك للأسبوع القادم.  الزر الأزرق يختار الدوريات.",
   "Every session": "كل الجلسات",
   "Formula 1": "الفورمولا 1",
   "Formula 1 sessions": "جلسات الفورمولا 1",
