@@ -16,6 +16,14 @@ import app.tivibro.phone.ble.BleWatcher
 import app.tivibro.phone.ble.WakeLog
 import app.tivibro.phone.proto.TvSeen
 import app.tivibro.phone.data.BackupStore
+import app.tivibro.phone.local.Local
+import app.tivibro.phone.local.LocalEngine
+import app.tivibro.phone.local.LocalHelper
+import app.tivibro.phone.local.ConnLink
+import app.tivibro.phone.local.ConnUse
+import app.tivibro.phone.local.Login
+import app.tivibro.phone.local.OneConnection
+import app.tivibro.phone.proto.http
 import app.tivibro.phone.data.BackupTools
 import app.tivibro.phone.data.EditorCopies
 import app.tivibro.phone.data.SavedBackup
@@ -70,6 +78,11 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -197,7 +210,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         val list = _tvs.value
         if (list.isEmpty()) return@launch
         val off = mutableListOf<Tv>()
-        list.forEach { u -> if (!check(u.tv)) off += u.tv }
+        list.forEach { u -> if (!check(u.tv) && !u.tv.local) off += u.tv }
         if (off.isNotEmpty()) {
             var seen = withContext(Dispatchers.IO) { runCatching { Discovery.find(1500) }.getOrDefault(emptyList()) }
             /* Not heard by broadcast: ask every address on this network directly, at most every two minutes, in case
@@ -217,13 +230,18 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     /** One TV: on (and whether TiviBro is open), off, or no longer paired.  True when it answered. */
     private suspend fun check(tv: Tv): Boolean = withContext(Dispatchers.IO) {
+        // This phone's own TiviBro, not opened yet since the app started: it starts when it is picked.
+        if (tv.local && Local.engine?.helper() == null) {
+            setUi(tv.id) { it.copy(power = if (localOn) Power.STARTING else Power.ON, canOff = false) }
+            return@withContext false
+        }
         try {
             val info = infoWithClock(tv)
             val was = tvsLatest(tv)
             // The TV's Bluetooth address, for Turn on over Bluetooth; another address means registering again.
             val bt = info.optString("bt", "").lowercase().takeIf { BleWake.isAddress(it) } ?: was.bt
             val t = was.copy(
-                name = info.optString("name", tv.name), model = info.optString("model", tv.model),
+                name = if (tv.local) tr("This phone") else info.optString("name", tv.name), model = info.optString("model", tv.model),
                 mac = info.optString("mac", "").ifBlank { tv.mac }, version = info.optString("version", tv.version),
                 macs = Tv.macList(info.optJSONArray("macs")).ifEmpty { tv.macs },
                 bt = bt, bleRegistered = was.bleRegistered && bt == was.bt,
@@ -244,7 +262,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                the helper still holds the last state it sent, maybe hours old (an old programme shown as Now on the TV). */
             val tb = info.optJSONObject("tivibro")
             val open = tb?.optBoolean("open") == true && tb.optBoolean("visible", true)
-            val fresh = open && info.optBoolean("setup")
+            val fresh = open && info.optBoolean("setup") && System.currentTimeMillis() > (setUpAt[tv.id] ?: 0L) + 60_000
             val canOff = info.optBoolean("off", !t.box)
             // What TiviBro has, for the shortcuts (one quick look, only while it is open).
             val caps = if (open) runCatching { TvClient(t, 4000).state(0, false) }.getOrNull()?.takeIf { it.open } else null
@@ -262,6 +280,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                (a TV kept on Wi-Fi while off, where the helper stops answering).  Which one is told by what came before:
                a TV that was on and stops answering went to standby; one that was off and starts answering is coming on.
                Starting that never gets past starting in two minutes is standby too. */
+            if (tv.local) { setUi(tv.id) { it.copy(power = Power.STARTING, tivibroOpen = false) }; return@withContext false }
             val tvUp = LgPorts.up(tv.host)
             val now = System.currentTimeMillis()
             val prev = tvsLatestUi(tv.id)
@@ -273,6 +292,93 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             false
         }
     }
+    /* ---------- TiviBro on this phone (local/Local.kt) ---------- */
+
+    private val _full = MutableStateFlow(false)
+    /** This phone's picture fills the screen (LocalPlayer.kt LocalFull). */
+    val localFull: StateFlow<Boolean> = _full.asStateFlow()
+    fun localFull(on: Boolean) { _full.value = on; if (!on) _lock.value = false }
+    private val _lock = MutableStateFlow(false)
+    /** The full screen's buttons and gestures are locked, so a touch does nothing. */
+    val localLock: StateFlow<Boolean> = _lock.asStateFlow()
+    fun localLock(on: Boolean) { _lock.value = on }
+    private val _pip = MutableStateFlow(false)
+    /** The app is a small window over other apps, showing this phone's picture (MainActivity). */
+    val pip: StateFlow<Boolean> = _pip.asStateFlow()
+    fun pip(on: Boolean) { _pip.value = on }
+
+    /** The answer to TiviBro's question on this phone (LocalDialog); no `pin` or `at` in it: Back. */
+    fun answerHere(id: String, q: Int, a: JSONObject) = viewModelScope.launch {
+        try { ask(id, "dialog", a.put("id", q), seal = true, tries = 1) }
+        catch (e: TbException) { say(e.message ?: tr("That didn't work")) }
+        catch (e: Exception) { say(tr("The TV didn't answer.")) }
+    }
+
+    /** A programme played on this phone (a reminder's button), once TiviBro runs here.  [then] gets the device's id. */
+    fun playHere(a: android.app.Activity, k: String, start: Long, then: (String) -> Unit) = watchHere(a) { id, _ ->
+        then(id)
+        tv(id)?.let { t -> start(id, k) { TvClient(t, 15_000).playShow(k, start) } }
+    }
+    /** Started since the app was opened: from then on it runs while the app is on screen. */
+    @Volatile var localOn = false; private set
+    private var localJob: Job? = null
+    private val localThen = ArrayList<(String, Boolean) -> Unit>()
+
+    /** Starts TiviBro on this phone and makes it one of the devices.  [then] gets its id, and whether it has no playlist
+     *  yet; nothing when it didn't start (said to the person). */
+    fun watchHere(a: android.app.Activity, then: (String, Boolean) -> Unit = { _, _ -> }) {
+        val e = Local.engine ?: return
+        localOn = true
+        e.start(a)
+        // Starting already: what is asked now is done with that start too.
+        localThen += then
+        if (localJob?.isActive == true) return
+        localJob = viewModelScope.launch {
+            try {
+                val (tv, fresh) = withContext(Dispatchers.IO) { localPair(e) }
+                val l = localThen.toList(); localThen.clear()
+                l.forEach { it(tv.id, fresh) }
+            } catch (x: kotlinx.coroutines.CancellationException) { throw x }
+            catch (x: Exception) { localThen.clear(); android.util.Log.w("TiviBroPhone", "not started", x); say(tr("TiviBro didn't start on this phone.  Close the app and open it again.")) }
+        }
+    }
+
+    /* This phone paired with its own TiviBro, with no code to type: the helper's control routes are open to this app
+       (its key is in the app's own files), so the app opens the pairing itself and reads the code from the answer.
+       Paired already: only the port is looked at again.  Then waits until TiviBro says whether it has a playlist. */
+    private suspend fun localPair(e: LocalEngine): Pair<Tv, Boolean> {
+        var h = e.helper()
+        // The first start unpacks the helper, which can take a while on an older phone.
+        for (i in 0 until 240) { if (h != null && runCatching { localCtl(h!!, "status") }.isSuccess) break; delay(250); h = e.helper() }
+        val at = h ?: throw TbException("no helper")
+        val st = localCtl(at, "set", JSONObject().put("on", true))
+        val port = st.getInt("port"); val id = st.getString("id")
+        val phones = st.optJSONArray("phones")
+        val known = _tvs.value.map { it.tv }.firstOrNull { it.local }
+        val mine = known != null && known.id == id && phones != null && (0 until phones.length()).any { phones.getJSONObject(it).optString("id") == known.phoneId }
+        val tv = if (mine) known!!.copy(host = "127.0.0.1", port = port) else {
+            val code = localCtl(at, "pair", JSONObject().put("open", true)).getJSONObject("pairing").getString("code")
+            Pairing.pair("127.0.0.1", port, code, phoneName, phoneModel, id).copy(name = tr("This phone"), box = true, local = true)
+        }
+        if (known != null && known.id != tv.id) store.remove(known.id)
+        store.upsert(tv)
+        _tvs.update { l -> if (l.any { it.tv.id == tv.id }) l.map { if (it.tv.id == tv.id) it.copy(tv = tv) else it } else l.filterNot { it.tv.local } + TvUi(tv, Power.STARTING, canOff = false) }
+        for (i in 0 until 120) {
+            val info = runCatching { TvClient(tv, 4000).info() }.getOrNull()
+            if (info?.optBoolean("setup") == true) { check(tv); return tv to true }
+            if (runCatching { TvClient(tv, 4000).state(0, false).tab.isNotBlank() }.getOrDefault(false)) break
+            delay(500)
+        }
+        check(tv)
+        return tv to false
+    }
+
+    // One of the helper's control routes (service/companion.js control), as TiviBro's own page calls them.
+    private fun localCtl(h: LocalHelper, what: String, body: JSONObject? = null): JSONObject {
+        val r = http("127.0.0.1", h.port, if (body == null) "GET" else "POST", "/companion/$what", body?.toString()?.toByteArray(), mapOf("X-TiviBro-Ctl" to h.ctl))
+        return r.json?.takeIf { r.status == 200 } ?: throw TbException("companion/$what: ${r.status}")
+    }
+
     /** A TV that is on with TiviBro's connection still starting: looked at every 5 s for two minutes, not every 15. */
     private val soonFor = java.util.concurrent.ConcurrentHashMap<String, Long>()
     private fun soon(id: String) {
@@ -510,6 +616,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             if (tv.bleRegistered) runCatching { TvClient(tv, 3000).blewake("unregister", BleWaker.address(getApplication<Application>())) }
             runCatching { TvClient(tv, 3000).forget() }
         }
+        if (tv.local) { localOn = false; _full.value = false; withContext(Dispatchers.Main) { Local.engine?.stopPlay() } }
         store.remove(id)
         if (store.tileTv == id) store.tileTv = null
         backups.forget(id)
@@ -578,12 +685,98 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         val tv = tv(id) ?: return
         presses.trySend { TvClient(tv, 5000).block() }
     }
+    /* ---------- a login that allows one stream, used on this phone and a TV (local/OneConnection.kt) ---------- */
+
+    /** Asked before [names] stop playing, as someone may be watching there. */
+    class ConnAsk(val names: String, internal val answer: CompletableDeferred<Boolean>)
+    private val _connAsk = MutableStateFlow<ConnAsk?>(null)
+    val connAsk: StateFlow<ConnAsk?> = _connAsk.asStateFlow()
+    fun answerConn(q: ConnAsk, yes: Boolean) { q.answer.complete(yes); _connAsk.update { if (it === q) null else it } }
+    private suspend fun askConn(names: String): Boolean {
+        val q = ConnAsk(names, CompletableDeferred())
+        _connAsk.value?.answer?.complete(false)
+        _connAsk.value = q
+        try { return q.answer.await() } finally { _connAsk.update { if (it === q) null else it } }
+    }
+
+    private fun conn(tv: Tv, args: JSONObject, ms: Int): JSONObject? = runCatching {
+        // A TV's TiviBro is never opened for this; this phone's own runs whenever it is asked.
+        val r = TvClient(tv, ms).ask("conn", args, seal = true, noOpen = !tv.local)
+        r.optJSONObject("data").takeIf { !r.optBoolean("closed") && !r.optBoolean("pending") }
+    }.getOrNull()
+    private fun use(tv: Tv, k: String = ""): ConnUse? = conn(tv, JSONObject().put("k", k), 2000)?.let { ConnUse.from(it) }
+    private fun here(): Tv? = _tvs.value.firstOrNull { it.tv.local }?.tv
+    private val oneConn = OneConnection(object : ConnLink {
+        override fun others(id: String) = _tvs.value.filter {
+            it.tv.id != id && if (it.tv.local) Local.engine?.play?.value?.on == true else it.power == Power.ON || it.power == Power.CHECKING
+        }.map { it.tv.id }
+        override suspend fun look(id: String, k: String): ConnUse? = withContext(Dispatchers.IO) { tv(id)?.let { use(it, k) } }
+        override suspend fun stop(id: String, key: String, by: String): Boolean = withContext(Dispatchers.IO) {
+            val who = tv(by)?.let { if (it.local) phoneName else it.name }.orEmpty()
+            tv(id)?.let { conn(it, JSONObject().put("op", "stop").put("key", key).put("by", who), 9000) }?.optInt("stopped") == 1
+        }
+    })
+    @Volatile private var agreedAt = 0L
+    /** Before device [id] plays channel [k] ("" for a movie), or something with the login [with]: another device using a
+     *  login that allows one stream lets go first.  A TV only after a yes; false for a no.  What can't be asked never
+     *  keeps anything from playing. */
+    private suspend fun claim(id: String, k: String, with: Login? = null): Boolean {
+        val c = oneConn.claim(id, k, with) { l ->
+            val tvs = l.mapNotNull { tv(it) }.filter { !it.local }
+            (tvs.isEmpty() || System.currentTimeMillis() - agreedAt < 30_000 || askConn(tvs.joinToString(", ") { it.name })).also { if (it && tvs.isNotEmpty()) agreedAt = System.currentTimeMillis() }
+        }
+        c.recording.firstOrNull()?.let { d -> tv(d)?.let { say(tr("{x} is recording with this login, which allows one connection, so this may not play.", "x" to it.name)) } }
+        return c.go
+    }
+    private var starting: Job? = null
+    /** A play command, sent once the connection is free.  One asked for meanwhile takes its place. */
+    private fun start(id: String, k: String, send: suspend () -> Unit) {
+        starting?.cancel()
+        starting = viewModelScope.launch { if (claim(id, k)) presses.trySend(send) }
+    }
+    private fun yielded(to: Tv) = say(tr("Stopped on this phone: {x} plays with the same login, which allows one connection.", "x" to to.name))
+    init {
+        Local.engine?.let { e ->
+            // This phone's player about to open a stream, also by itself when the app is opened again.
+            e.beforeOpen { mine, go ->
+                viewModelScope.launch(Dispatchers.IO) {
+                    var yes = true
+                    try {
+                        val me = here(); val now = me?.let { use(it) }
+                        if (me != null && now != null && now.key.isNotEmpty()) {
+                            // A TV started after what plays here keeps its stream: opening the app isn't asking for it back.
+                            val newer = if (mine) null else _tvs.value.filter { !it.tv.local && it.power == Power.ON }.map { it.tv }.firstOrNull { t -> use(t)?.let { OneConnection.lost(now, it) } == true }
+                            if (newer != null) { yes = false; yielded(newer) } else yes = claim(me.id, "", Login(now.key, now.max))
+                        }
+                    } finally { go(yes) }
+                }
+            }
+            // While this phone plays: a TV started with its own remote gets the stream.
+            viewModelScope.launch(Dispatchers.IO) {
+                e.play.map { it.on }.distinctUntilChanged().collectLatest { on ->
+                    if (on) coroutineScope { _tvs.value.filter { !it.tv.local && it.power != Power.UNPAIRED }.forEach { u -> launch { follow(e, u.tv.id) } } }
+                }
+            }
+        }
+    }
+    private suspend fun follow(e: LocalEngine, id: String) {
+        while (true) {
+            delay(2000)
+            val t = tv(id) ?: return
+            val theirs = use(t)
+            if (theirs == null) { delay(3000); continue }          // off, closed, or a TiviBro that doesn't know the question
+            if (!theirs.on) continue
+            val mine = here()?.let { use(it) } ?: continue
+            if (OneConnection.lost(mine, theirs)) { withContext(Dispatchers.Main) { e.stopPlay() }; yielded(t); return }
+        }
+    }
+
     fun key(id: String, k: String) = press(id) { key(k) }
     fun action(id: String, a: String) = press(id) { action(a) }
     fun text(id: String, t: String) = press(id) { text(t) }
     fun playOnTv(id: String, k: String, name: String) {
         val tv = tv(id) ?: return
-        presses.trySend { TvClient(tv, 5000).play(k); say(tr("Playing {x} on {y}", "x" to name, "y" to tv.name)) }
+        start(id, k) { TvClient(tv, 5000).play(k); if (!tv.local) say(tr("Playing {x} on {y}", "x" to name, "y" to tv.name)) }
     }
     /** Turn the TV off.  Turning it on again is Turn on (Wake-on-LAN or Bluetooth), as before. */
     fun turnOff(id: String) {
@@ -630,7 +823,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         val tv = tv(id) ?: return@launch
         if (lineupFor != id) { _lineup.value = null; lineupFor = id }
         _lineupNote.value = ""
-        for (i in 0 until 25) {
+        // This phone itself may still be loading a big playlist, just added or after its start: waited for longer.
+        for (i in 0 until if (tv.local) 150 else 25) {
             try {
                 val j = TvClient(tv, 15_000).lineup(if (force) 0 else _lineup.value?.rev ?: 0)
                 Lineup.from(j)?.let { _lineup.value = it }
@@ -736,7 +930,12 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Watch a programme from its start on the TV (catch-up). */
-    suspend fun catchup(id: String, k: String, start: Long) { ask(id, "catchup", JSONObject().put("k", k).put("s", start), tries = 1) }
+    /** False when it wasn't played, to leave another device its connection ([claim]). */
+    suspend fun catchup(id: String, k: String, start: Long): Boolean {
+        if (!claim(id, k)) return false
+        ask(id, "catchup", JSONObject().put("k", k).put("s", start), tries = 1)
+        return true
+    }
 
     suspend fun remind(id: String, k: String, start: Long, on: Boolean): Boolean =
         ask(id, "remind", JSONObject().put("k", k).put("s", start).put("on", on), tries = 1).optBoolean("on")
@@ -834,6 +1033,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun vodPlay(id: String, kind: String, itemId: String, ep: String?, fromStart: Boolean) = viewModelScope.launch {
         val tv = tv(id) ?: return@launch
         try {
+            if (kind != "media" && !claim(id, "")) return@launch
             val r = ask(id, "vodplay", JSONObject().put("kind", kind).put("id", itemId).put("ep", ep ?: JSONObject.NULL).put("fromStart", fromStart), tries = 1)
             say(tr("Playing {x} on {y}", "x" to r.optString("title", tr("it")), "y" to tv.name))
         } catch (e: TbException) { say(e.message ?: tr("The TV said no")) }
@@ -950,10 +1150,17 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** Puts a backup back on a TV (this one or another).  TiviBro restarts there. */
     suspend fun restore(toId: String, b: SavedBackup): String = withContext(Dispatchers.IO) {
         val r = ask(toId, "restore", JSONObject().put("backup", backups.open(b)), seal = true, timeoutMs = 90_000, tries = 1)
+        /* Set up from now on: the TV went on saying it had no playlist until it had restarted, so the home screen still
+           offered Set up after a restore. */
+        if (r.optInt("playlists") > 0) isSetUp(toId)
         tr("Restored {x} playlist(s).  TiviBro is restarting on the TV.", "x" to r.optInt("playlists"))
     }
 
     /* ---------- setting up a new TV (SetupScreen.kt) ---------- */
+
+    private val setUpAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    /** TV [id] has a playlist now (added or restored from here): Set up isn't offered for it any more. */
+    fun isSetUp(id: String) { setUpAt[id] = System.currentTimeMillis(); setUi(id) { it.copy(setup = false) } }
 
     /** The phone's backups that could set up TV [id], this same TV's first, then the newest.  Empty ones (made while a
         TV had no playlist) are left out. */

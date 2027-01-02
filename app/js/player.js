@@ -840,6 +840,7 @@ var Player = (function () {
      A live channel goes through the converter once (AAC on a box, convert.js noAc3). */
   function boxSound(codec, channels) {
     var my = token;
+    if (cur && isFile() && onPhone() && !cur.convTried && window.Convert && Convert.on()) return fileSound(codec, channels, my);
     if (!cur || !cur.live || cur.timeshift || cur.convTried || sealed() || !window.Convert || !Convert.on()) {
       if (cur && !cur.warned) { cur.warned = true; notice(window.Convert ? Convert.noSound(Caps.unplayable(codec, channels) || String(codec).toUpperCase()) : 'No sound'); }
       return;
@@ -850,6 +851,17 @@ var Player = (function () {
     /* The converter does the boost then, as on webOS (stereo AAC), and the box plays that as it is: the box's own
        effects on the converter's 5.1 AAC failed to decode on the Shield ("playback stalled"). */
     Convert.planLive(liveSrc(), codec, channels, 0).then(function (pl) { livePlan(pl, my, codec); });
+  }
+  // A movie opened as it is on a phone (asItIs) whose sound it can't play: planned now, as on a TV before the start.
+  function fileSound(codec, channels, my) {
+    Log.info('player', 'This phone can\'t play the movie\'s ' + codec + ' sound: through the audio converter');
+    cur.convTried = true;
+    cur.media = merge(cur.media, { audio: [codec], channels: channels });
+    cur.startAt = Math.max(cur.startAt || 0, position());
+    teardown(); state('loading');
+    var item = cur.meta && cur.meta.item || {};
+    Convert.plan({ url: cur.url, media: cur.media, title: (cur.meta && cur.meta.title) || '', container: item.ext || item.container_extension || '', prefer: audioWanted() })
+      .then(function (r) { applyPlan(r, my); }, function () { if (my === token) start(my); });
   }
   /* The browser refused a live channel's sound type before the first frame ("The type provided ('audio/mp4;
      codecs=ac-3') is unsupported"): an Android box's WebView has no Dolby Digital, and with audio sync set it is
@@ -898,6 +910,7 @@ var Player = (function () {
     if (!cur.live && (/\.mkv(\?|#|$)/i.test(url) || /^mkv$/i.test(container)) && typeof MkvSubs !== 'undefined') reader = MkvSubs;
     else if (!cur.live && typeof Mp4Subs !== 'undefined' && Mp4Subs.isMp4(url, container)) reader = Mp4Subs;
     // On a box too: the subtitle lines are drawn by the page (subs.js) on the box player's clock.
+    if (onPhone()) reader = null;          // Android's player reads them, on its own connection (asItIs)
     if (reader) subs = reader.extract(url, video, loadNative, container);
     else loadNative(play);
     var at0 = video.audioTracks, onAdd = at0 && at0.addEventListener ? U.debounce(tracks, 300) : null;
@@ -1506,6 +1519,13 @@ var Player = (function () {
   }
   function T(s, o) { var t = typeof I18n !== 'undefined' ? I18n.t(s) : s; return t.replace(/\{(\w+)\}/g, function (a, k) { return o && o[k] != null ? o[k] : a; }); }
   // The box's own player plays this (boxvideo.js): not TiviBro's own players, nor what they learnt per channel.
+  /* A movie on a phone's own player opens as it is, over one connection: a provider can take ten seconds to answer each
+     time the file is opened, and many logins allow one connection, so reading its sound first and then its subtitles
+     took half a minute before the picture.  Android's player finds both itself, and says when it can't play the sound
+     (boxSound).  Not when the sound is known, or to be changed (dialogue boost, audio sync). */
+  function asItIs() { return onPhone() && !(cur.media && cur.media.audio && cur.media.audio.length) && !dialogFx() && !syncing(); }
+  // Played by the phone's own player, behind the phone app (android/tv PhoneEngine).
+  function onPhone() { return typeof Platform !== 'undefined' && !!Platform.phone && boxOn(); }
   function boxOn() { return typeof BoxVideo !== 'undefined' && BoxVideo.on(); }
   /* The HLS version of this channel: on TiviBro's HLS player, or on the box's own player when it's on, which reads
      HLS itself (a channel remembered for HLS went to the WebView's player, seen on the Shield). */
@@ -2017,7 +2037,8 @@ var Player = (function () {
         st.growAt = now;
         if (!cur.live) { st.from = cur.startAt || cur.pos || 0; st.playMs = 0; }
         if (cur.startAt && !cur.live) { try { if (Math.abs(video.currentTime - cur.startAt) > 1.5) video.currentTime = cur.startAt; } catch (e) {} cur.pos = cur.startAt; cur.floor = Math.max(cur.floor || 0, cur.startAt); cur.startAt = 0; }
-        if (st.userPaused) return;
+        // Opened again while paused: the box's player starts by itself.
+        if (st.userPaused) { if (boxOn()) video.pause(); return; }
         var pr = playIt();
         if (pr && pr.catch) pr.catch(function () {});
       /* A media server's converter (cur.server) gets until after its own "start on what there is" time (SERVER_QUIET,
@@ -2031,7 +2052,7 @@ var Player = (function () {
         Log.warn('player', 'Nothing came on this connection after ' + Math.round((now - st.at) / 1000) + 's (this provider usually answers in ' + (PlayMemo.firstDataUsual(memoHost()) / 1000).toFixed(1) + 's): asking again');
         return reconnect(myToken, 'Nothing came on the first connection, asking again');
       } else if (ac3Stuck(now, ahead, myToken)) { return;
-      } else if (now - st.at > (cur.swapFrom && !cur.swapPlayed ? 8000 : cur.server ? SERVER_QUIET + 8000 + need * 1000 : cur.tshift && cur.everPlayed ? 6000 + need * 1000 : 15000 + need * 1000) ||
+      } else if (now - st.at > (onPhone() && isFile() ? PHONE_START : cur.swapFrom && !cur.swapPlayed ? 8000 : cur.server ? SERVER_QUIET + 8000 + need * 1000 : cur.tshift && cur.everPlayed ? 6000 + need * 1000 : 15000 + need * 1000) ||
           // The demuxer knows what the stream is (its codecs came) but after 8 s nothing it made could be
           // buffered: a format this pipeline can't play here, not a slow connection (issue #56: ESPN 3 ARG,
           // MP3 sound, 17 s twice on MPEG-TS, then the TV player played it in 1.3 s).  The same for HLS once its
@@ -2109,6 +2130,7 @@ var Player = (function () {
       var waitMax = cur.server ? SERVER_QUIET + goal * 1000 : 6000 + goal * 1000;
       if (ahead >= goal || (ahead >= p.refill && now - st.refillSince > 4000) || now - st.refillSince > waitMax) {
         st.refilling = false; st.lastMove = now;
+        if (st.userPaused) return;                // paused by the viewer meanwhile: it stays paused
         if (eng && eng.edge && cur.live && !cur.timeshift && !cur.tshift) eng.edge();
         var pr2 = playIt(); if (pr2 && pr2.catch) pr2.catch(function () {});
         state('playing');
@@ -2118,6 +2140,7 @@ var Player = (function () {
            and again (The Odyssey on a C2, Dec 21).  What it holds is what it will hold: play on. */
         Log.info('player', 'The TV\'s player holds ' + ahead.toFixed(1) + 's ahead and reads no further while paused; playing on');
         st.refilling = false; st.lastMove = now;
+        if (st.userPaused) return;
         var pr3 = playIt(); if (pr3 && pr3.catch) pr3.catch(function () {});
         state('playing');
       } else if (now - st.refillSince > 3000 && now - (st.growAt || st.refillSince) > (cur.server ? SERVER_QUIET : 4000)) {
@@ -2177,6 +2200,14 @@ var Player = (function () {
        open after the movie's last byte (service/convert.js dvLength), so the TV player never says "ended" itself;
        its picture just stops on the last frame (seen on a C2: frozen with half a second still buffered). */
     if (stuck > 1500 && convAtEnd(t)) { Log.info('player', 'Converted movie reached its end at ' + Math.round(t + base()) + 's'); clearInterval(wd); wd = 0; state('ended'); return; }
+    /* A movie on a phone's own player that waits for data (readyState under 3): Android's player builds its cushion and
+       goes on by itself.  Pausing it here for a bigger one, and opening the file again after four quiet seconds, made
+       a slow server's movie load for much longer.  Opened again only when nothing has come for PHONE_QUIET. */
+    if (onPhone() && isFile() && video.readyState < 3 && !video.ended) {
+      if (st.state !== 'buffering') state('buffering');
+      if (stuck > PHONE_QUIET && now - (st.growAt || 0) > PHONE_QUIET) reconnect(myToken, 'No data from the provider, reconnecting');
+      return;
+    }
     // 3. Gap jump: a hole just ahead of the playhead.
     if (stuck > 800) {
       var gap = nextRangeStart();
@@ -2352,7 +2383,7 @@ var Player = (function () {
     // The player this channel starts on (its chosen format, or what played it before): Try again starts there too.
     cur.firstKind = cur.forceKind || null;
     // Movies, episodes and My media files: is the sound one this TV plays?  (convert.js)
-    if (window.Convert && !cur.live && !cur.timeshift && !cur.preview && Convert.on()) {
+    if (window.Convert && !cur.live && !cur.timeshift && !cur.preview && Convert.on() && !asItIs()) {
       var my = token, item = cur.meta && cur.meta.item || {};
       teardown(); st = null;
       state('loading');
@@ -2887,6 +2918,7 @@ var Player = (function () {
      server away from home (meta.farServer) gets the same: its upload is often barely faster than the film, and a
      start on 2 s ran dry a few seconds in. */
   var SERVER_START = 8, SERVER_REFILL = 12, SERVER_QUIET = 20000;
+  var PHONE_QUIET = 20000, PHONE_START = 45000;     // a movie on a phone: ms without data once it plays, and before its first picture
   var NATIVE_HOLD = 4;      // seconds the TV's paused player holds that count as "full" when it reads no further
   function padConverted() {
     cur.server = !!(cur.meta && (cur.meta.serverConvert || cur.meta.farServer));

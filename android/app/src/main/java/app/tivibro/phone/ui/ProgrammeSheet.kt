@@ -196,10 +196,10 @@ fun ProgrammeSheet(model: AppModel, id: String, key: String, start: Long, first:
                 val set = reminder ?: p.reminder
                 FlowRow2(Modifier.padding(16.dp, 16.dp, 16.dp, 0.dp)) {
                     if (p.on(now)) Button(onClick = { onPlay(x.key); onDismiss() }, enabled = playing != x.key) {
-                        Icon(Icons.Rounded.PlayArrow, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(if (playing == x.key) tr("On the TV") else tr("Watch on TV"))
+                        Icon(Icons.Rounded.PlayArrow, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(if (playing == x.key) onTvWord() else watchWord())
                     }
                     if (x.fromStart) OutlinedButton(onClick = {
-                        scope.launch { try { model.catchup(id, x.key, p.start); model.say(tr("Playing from the start on the TV")); onDismiss() } catch (e: Exception) { model.say(e.message ?: tr("The TV didn't answer.")) } }
+                        scope.launch { try { if (model.catchup(id, x.key, p.start)) { model.say(tr("Playing from the start on the TV")); onDismiss() } } catch (e: Exception) { model.say(e.message ?: tr("The TV didn't answer.")) } }
                     }) { Icon(Icons.Rounded.Replay, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr("Watch from the start")) }
                     if (p.start > now) OutlinedButton(onClick = {
                         scope.launch {
@@ -246,7 +246,7 @@ fun ProgrammeSheet(model: AppModel, id: String, key: String, start: Long, first:
                                 Text(o.channel, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(if (on) tr("Playing now") + "  ·  " + tr("{x} left", "x" to minsOf(o.end - now)) else dayOf(o.start, now) + clock(o.start) + " – " + clock(o.end), color = Muted, style = MaterialTheme.typography.labelSmall)
                             }
-                            Icon(if (on) Icons.Rounded.PlayArrow else Icons.Rounded.Notifications, if (on) tr("Watch on TV") else tr("Remind me"), tint = if (on) Accent else Muted)
+                            Icon(if (on) Icons.Rounded.PlayArrow else Icons.Rounded.Notifications, if (on) watchWord() else tr("Remind me"), tint = if (on) Accent else Muted)
                         }
                     }
                 }

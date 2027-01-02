@@ -97,7 +97,7 @@ class TvStore(context: Context) {
 
     /** The TV for the Quick Settings tile: the one picked, or the only one. */
     fun tileChoice(): Tv? {
-        val l = load()
+        val l = load().filterNot { it.local }          // a tile opens TiviBro on a TV
         return l.firstOrNull { it.id == tileTv } ?: l.singleOrNull()
     }
 

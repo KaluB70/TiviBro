@@ -333,14 +333,14 @@ var App = (function () {
           if (editing) dropOther(test.id);
           else U.toast('"' + (test.name || 'Playlist') + '" added.  Its channels are under its own name in the group list.', 6000);
           // A new playlist: its own set-up tour, for its channels (as for the first one).
-          if (addOther(test, data) && !editing) setTimeout(function () { if (!Tour.isOpen) Tour.open({ first: true, from: 'settings', pl: test.id }); }, 400);
+          if (addOther(test, data) && !editing && !(typeof Platform !== 'undefined' && Platform.phone)) setTimeout(function () { if (!Tour.isOpen) Tour.open({ first: true, from: 'settings', pl: test.id }); }, 400);
           return;
         }
         if (Store.settings.active !== test.id) Store.usePlaylist(test.id);
         Settings.reset();
         start(data, false);
         // A new playlist: the set-up tour (countries, names, East or West, city, logos, look).
-        if (!editing) Tour.open({ first: true });
+        if (!editing && !(typeof Platform !== 'undefined' && Platform.phone)) Tour.open({ first: true });
       }).catch(function (e) {
         msg.className = 'msg err';
         msg.textContent = I18n.t('{x}   Press Test connection for details.', { x: I18n.t(e.message || String(e)) });
@@ -624,6 +624,7 @@ var App = (function () {
   }
   function resumeLast(lean) {
     // Profiles (profiles.js): Who's watching first (askWho), then that profile's own last channel.
+    if (typeof Platform !== 'undefined' && Platform.phone) return;      // a phone plays what is picked on it, nothing by itself
     if (whoWaits) { whoWaits.push(function () { resumeLast(lean); }); return; }
     if (!lean || !lean.play) return Views.resume();
     if (!Store.edits.last || !Store.settings.resumeLast) return;
@@ -1099,6 +1100,7 @@ var App = (function () {
   /* After a crash: a question, not a toast that is easy to miss.  The report it opens carries the
      log of the session that closed (Log.unclean says what it was doing). */
   function offerReport(gone, crash) {
+    if (typeof Platform !== 'undefined' && Platform.phone) return;      // nobody sees the question
     if (UI.modalOpen) return setTimeout(function () { offerReport(gone, crash); }, 5000);
     var what = gone ? 'TiviBro closed unexpectedly last time' + (gone.recent > 1 ? ' (' + gone.recent + ' times in the last hour)' : '') : 'TiviBro hit an error last time';
     var sub = gone ? gone.text : crash.m;
@@ -1117,6 +1119,7 @@ var App = (function () {
      compared an alpha with a finished app, and reports came without logs).  Not over another question or setup;
      never again once seen ("tivibro.alphaNote"). */
   function alphaNote() {
+    if (typeof Platform !== 'undefined' && Platform.phone) return;
     if (typeof Platform !== 'undefined' && Platform.android) return boxNote();
     if (!/alpha/i.test(String(window.TIVIBRO_VERSION || ''))) return;
     try { if (localStorage.getItem('tivibro.alphaNote')) return; } catch (e) { return; }
@@ -1160,13 +1163,13 @@ var App = (function () {
       WebEdit.resume();
       Phone.start();
       Phone.launched(launchParams());
-      Update.whatsNew();             // the first start of a newer version: its notes, once
+      if (!(typeof Platform !== 'undefined' && Platform.phone)) Update.whatsNew();             // the first start of a newer version: its notes, once
       SubWarn.start();               // a provider's subscription ending soon, or ended: said on the TV
       // A rooted TV with DTS and TrueHD decoders back (DTS Restore Plus): those tracks then play without converting.
       // (Elsewhere the helper's Homebrew Channel call fails at once and nothing changes.)
       Convert.tvDecoders(null).catch(function () {});
       if (typeof SetSnap !== 'undefined') SetSnap.start();   // the phone's Settings while TiviBro is away (setsnap.js)
-      Update.autoCheck();
+      if (!(typeof Platform !== 'undefined' && Platform.phone)) Update.autoCheck();       // the phone app updates itself
       Update.countMe();
       Reports.start();
       // Something broke last time (an error, or TiviBro closed on its own): offer to report it, once.
@@ -1274,7 +1277,7 @@ var App = (function () {
 
   return { whenPlayable: whenPlayable, loadFailure: function (id) { return loadFail[id] || null; }, boot: boot, setup: setup, refresh: refresh, stopReload: stopReload, playlistsChanged: playlistsChanged,
     // Another playlist's login changed (web editor): open it again from its new copy.
-    reopenOther: function (id) { dropOther(id); return playlistsChanged(); }, get reloading() { return !!reloading; }, openPlaylistSettings: openPlaylistSettings, bigList: bigList, switchPlaylist: switchPlaylist, tourNext: function () { tourNext = true; } };
+    reopenOther: function (id) { dropOther(id); return playlistsChanged(); }, get reloading() { return !!reloading; }, openPlaylistSettings: openPlaylistSettings, bigList: bigList, switchPlaylist: switchPlaylist, tourNext: function () { tourNext = !(typeof Platform !== 'undefined' && Platform.phone); } };
 })();
 
 window.addEventListener('load', function () { App.boot(); });

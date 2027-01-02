@@ -56,6 +56,8 @@ async function tivibro() {
   ok('a backup is refused unless sealed', e.code === 'sealed');
   e = await C.ask(cred, 'playlist', { link: 'http://h/get.php?username=a&password=b' }).catch((x) => x);
   ok('so is a provider link', e.code === 'sealed');
+  e = await C.ask(cred, 'conn', {}).catch((x) => x);
+  ok('which login plays is refused unless sealed', e.code === 'sealed', e.code);
 
   r = await C.ask(cred, 'backup', {}, { seal: true });
   ok('a sealed backup comes back, opened by the phone', r.ok && r.data.backup.settings.playlists[0].pass === 'secret', JSON.stringify(r));

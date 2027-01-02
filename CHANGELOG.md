@@ -11,6 +11,17 @@
 - **[All] A channel whose programmes are on their way says "Loading…"** in the guide, instead of "No information" until they came.
 - **[All] The log says how long a start took**: one line with the time to the first screen and what it was spent on, for problem reports.
 - **[All] "Press Back again to exit" only shows when Back has nowhere else to go**: on the home screen's menu bar, and on the first screen.  It also came on the way there, up to three times, and when **◀** opened the menu.
+- **[Phone app] Watch on this phone**: in the Android build that carries TiviBro itself, the phone app can also play.  **Watch on this phone** adds **This phone** beside your TVs: the same channels, guide, search and settings, with the picture on top, and full screen sideways.  Leave the app and the picture goes on in a small window; lock the phone, or choose **Audio only**, and the sound goes on, with buttons on the lock screen.  The player has pause, skip, a bar to drag, subtitles, the last channel, the channel list and the TV's quick buttons.  It asks before it plays over mobile data, and asks for profiles' PINs.  It has its own playlists; **Set up** copies them from a TV.
+- **[Phone app] Movies and shows start sooner on this phone**: the file is opened once, not first for its sound and again for its subtitles, which took most of a minute with a provider that is slow to answer.  A movie that runs short of data waits for more, and is no longer opened again after a few seconds.
+- **[Phone app] Play and pause do what the button shows on this phone**: while a movie was loading, **Play** could pause it.  The button now also works while it loads, and pulling out the headphones pauses for good.
+- **[Phone app] Turn the phone for full screen**: while something plays on this phone, turning it sideways fills the screen and turning it upright goes back.  The full screen button still works with the phone held upright or auto-rotate off.
+- **[Phone app] Gestures on this phone's picture**: double tap the left or right side to skip back or ahead, and keep tapping to skip further.  In full screen, slide up or down on the left half for the brightness and on the right half for the volume, and pinch to fill the screen or show the whole picture.  A lock button keeps stray touches from doing anything, and the buttons stay clear of the camera cutout.
+- **[Phone app] A bar on the lock screen for movies and catch-up on this phone**: it shows where you are and can be dragged.
+- **[All] One connection, two devices**: with a login that allows one stream at a time, playing on this phone while the TV uses it was refused by the provider (error 458).  The phone app now asks, stops the TV and plays once the connection is free.  A TV started with its remote takes over from the phone.
+- **[Phone app] No black screen left in full screen on this phone**: when a movie ends or the sleep timer stops it, the app comes back.
+- **[Phone app] No rewind buttons on this phone for a channel without catch-up**: they show only when there is something to go back to.  **Last channel** has a new icon, since the old one looked like a rewind button.
+- **[Phone app] The app no longer closes when a second device is added**: with one TV on the home screen, adding another TV or **This phone** could close the app.
+- **[Phone app] Set up no longer shows after a restore**: the home screen went on offering it until TiviBro had restarted.
 
 ## 0.6.0 (alpha 394, 2027-01-01)
 

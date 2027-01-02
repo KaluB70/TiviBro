@@ -5036,6 +5036,8 @@ I18n.add('fi', {
   "built-in player (MPEG-TS)": "sisäänrakennettu soitin (MPEG-TS)",
   "HLS version": "HLS-versio",
   "Your provider allows one connection at a time on this login, and it seems to be in use (error {x}): another TV or app, a recording, or a stream that hasn't closed yet.  Stop the other one, or wait a few seconds, then press OK.": "Palveluntarjoajasi sallii tällä kirjautumisella yhden yhteyden kerrallaan, ja se näyttää olevan käytössä (virhe {x}): toinen televisio tai sovellus, nauhoitus tai lähetys, joka ei ole vielä sulkeutunut.  Pysäytä toinen tai odota muutama sekunti ja paina sitten OK.",
+  "Stopped here: {x} is using this login now, and it allows one connection.": "Pysäytetty tästä: {x} käyttää nyt tätä tunnusta, ja se sallii yhden yhteyden.",
+  "another device": "toinen laite",
   "Channel not responding, reconnecting": "Kanava ei vastaa, yhdistetään uudelleen",
   "This channel is protected ({x}), and this TV could not play it: {y}.  It plays in apps the provider supports.": "Tämä kanava on suojattu ({x}), eikä tämä televisio voinut toistaa sitä: {y}.  Se toimii palveluntarjoajan tukemissa sovelluksissa.",
   "This channel is protected ({x}), and this TV could not play it.  It plays in apps the provider supports.": "Tämä kanava on suojattu ({x}), eikä tämä televisio voinut toistaa sitä.  Se toimii palveluntarjoajan tukemissa sovelluksissa.",
