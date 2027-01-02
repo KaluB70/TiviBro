@@ -22,6 +22,7 @@
 - **[Phone app] No rewind buttons on this phone for a channel without catch-up**: they show only when there is something to go back to.  **Last channel** has a new icon, since the old one looked like a rewind button.
 - **[Phone app] The app no longer closes when a second device is added**: with one TV on the home screen, adding another TV or **This phone** could close the app.
 - **[Phone app] Set up no longer shows after a restore**: the home screen went on offering it until TiviBro had restarted.
+- **[Phone app] A second update in a row can be installed**: with a still newer version out after an update, the card said "Updated.  If TiviBro closed, open it again." and had no **Update now** until the app was closed.
 
 ## 0.6.0 (alpha 394, 2027-01-01)
 

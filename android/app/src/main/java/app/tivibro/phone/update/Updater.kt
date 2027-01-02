@@ -78,6 +78,12 @@ object Updater {
     /** "Install unknown apps" for TiviBro (minSdk is 26, so this is always Android 8 or later). */
     fun allowed(ctx: Context): Boolean = runCatching { ctx.packageManager.canRequestPackageInstalls() }.getOrDefault(false)
 
+    /** What the card for release [offered] shows.  Android sends "installed" to the new version, which it starts for that, so
+     *  Done stays the last step there: with a still newer release out, its card said "Updated" and had no Update now.
+     *  Done is only for the release that is [installed] now. */
+    fun shown(s: UpdateStep, offered: String, installed: String): UpdateStep =
+        if (s == UpdateStep.Done && AppUpdate.newer(offered, installed)) UpdateStep.Idle else s
+
     fun reset() { if (job?.isActive != true) _step.value = UpdateStep.Idle }
     fun fail(message: String) { if (job?.isActive != true) _step.value = UpdateStep.Failed(message) }
 
