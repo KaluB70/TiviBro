@@ -62,6 +62,9 @@ var Store = (function () {
     accentMode: '',             // '' (one of the presets) | custom (accentHue + accentLight)
     accentHue: 210, accentLight: 62,
     focusStyle: 'fill',         // fill | ring (white outline as well)
+    homeCols: 0,                // the Settings home: tiles side by side, 2 to 6; 0 = by the room there is
+    homeSides: '',              // ...and space at its sides: '' (none) | a (a little) | b (more)
+    homeText: 'roll',           // ...and words too long for a tile: roll (scroll while selected) | wrap (more lines) | cut
     hdrRoute: 'auto',           // auto (Dolby Vision on the TV player) | tv (all HDR on the TV player) | builtin
     convertAudio: 'auto',       // auto | off  sound the TV can't play converted to AC-3 by the helper (convert.js)
     convertAsked: false,        // the offer to get the audio converter was shown (kept for older backups)
